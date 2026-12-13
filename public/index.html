@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PolyChess — classements et tournois PolyFun</title>
+  <meta name="description" content="Profils, Elo de référence Chess.com + Lichess, classements et tournois de la communauté PolyChess.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f1b2d'/%3E%3Crect width='8' height='8' fill='%23e0a411'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%23e0a411'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="board-strip" aria-hidden="true"></div>
+  <header class="top">
+    <div class="bar">
+      <a class="brand" href="#/">Poly<span>Chess</span></a>
+      <nav class="main" id="nav" aria-label="Navigation principale"></nav>
+    </div>
+  </header>
+  <div id="banner"></div>
+  <main id="app" tabindex="-1"><p class="muted">Chargement…</p></main>
+  <footer>
+    <p>L’Elo de référence est la moyenne des Elo Chess.com et Lichess : un indicateur PolyChess, pas une équivalence scientifique entre plateformes. Les deux valeurs d’origine sont toujours affichées.</p>
+  </footer>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

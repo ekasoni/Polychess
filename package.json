@@ -1,0 +1,14 @@
+{
+  "name": "polychess",
+  "version": "1.0.0",
+  "description": "PolyChess / PolyFun — suivi des joueurs, synchronisation Chess.com + Lichess, moteur Elo, tournois",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js"
+  }
+}

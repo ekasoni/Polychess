@@ -1,5 +1,132 @@
-# PolyChess
+# PolyChess et PolyFun
 
-Archive du projet fournie dans `PolyChess-amelioree.zip`.
+Référentiel de la communauté d'échecs : un profil unique par joueur, la synchronisation des comptes Chess.com et Lichess, trois systèmes d'Elo séparés, les tournois PolyFun, le MVP mensuel et une administration auditée.
 
-Pour déployer sur Render, le contenu de l'archive doit être extrait à la racine du dépôt afin que `package.json` soit à la racine. Le ZIP seul n'est pas directement déployable par Render.
+Interface et messages en français. Aucune dépendance npm : Node.js 22.5 ou plus récent suffit (le projet utilise `node:sqlite`).
+
+## Démarrer
+
+```bash
+npm start                 # http://localhost:3000
+```
+
+Au premier démarrage, un jeton administrateur est généré, affiché une seule fois et enregistré dans `data/admin-token.txt` (droits 600). Pour imposer le vôtre : `ADMIN_TOKEN=... npm start`.
+
+Une base vide n'affiche aucun joueur. Rien n'est inventé.
+
+### Voir l'application avec des données de démonstration
+
+```bash
+npm run seed:demo         # crée data/demo.db (14 joueurs « (démo) », 75 jours d'historique, 5 tournois)
+DB_PATH=data/demo.db DEMO_MODE=1 ADMIN_TOKEN=demo npm start
+```
+
+Les joueurs de démonstration portent le mot « démo » partout, et une bannière le rappelle. Utilisez toujours une base séparée : ne mélangez jamais ces données avec les vraies.
+
+### Tests
+
+```bash
+npm test                  # 42 tests : Elo, connecteurs, flux complets, API HTTP
+```
+
+## Ce qui est automatique et ce qui reste manuel
+
+| Opération | État |
+|---|---|
+| Synchronisation des profils, Elo et statistiques (toutes les 6 h) | Automatique |
+| Collecte des parties récentes (toutes les 12 h) | Automatique |
+| Reprise après erreur (attente progressive, pause d'une minute après un 429) | Automatique |
+| Calcul de l'Elo de référence, des classements, du MVP du mois précédent | Automatique |
+| Clôture/ouverture des inscriptions et avancement du tournoi selon l'horaire | Automatique |
+| Création d'un tournoi **Chess.com** | **Manuelle** : l'API publique est en lecture seule. Créez-le sur Chess.com, puis associez son identifiant dans l'onglet Tournois |
+| Création d'un tournoi **Lichess Arena** | Automatique si `LICHESS_TOKEN` est défini, sinon manuelle |
+| Tournoi **Suisse** | Créé manuellement sur la plateforme, puis associé |
+| Parties Chess.com pas encore dans les archives (cache jusqu'à 12 h) | Récupération différée ; sinon import manuel d'un PGN ou d'un lien, toujours « en attente » |
+| Validation des résultats contestés ou en attente | Manuelle, avec motif obligatoire |
+| Notifications par e-mail ou Telegram | Non branchées. Les notifications internes fonctionnent, et un webhook Discord est possible via `DISCORD_WEBHOOK_URL` |
+
+Une partie non vérifiable ne modifie jamais l'Elo compétitif.
+
+## Les trois systèmes d'Elo
+
+- **Référence externe** : moyenne des Elo Chess.com et Lichess par cadence. Une seule source donne un Elo « provisoire », aucune source donne « non classé ». Les deux valeurs d'origine et leur date de collecte restent affichées. C'est un indicateur PolyChess, pas une équivalence entre plateformes.
+- **Compétitif PolyChess** : ne change que par les parties **confirmées** de tournois PolyFun **terminés**. K = 40 avant 30 parties internes, 20 ensuite (configurable). Le classement est reconstruit depuis zéro à partir des parties, donc une correction se répercute exactement.
+- **Progression** et **MVP** : `S = 0,4 × (pic − départ) + 0,6 × (fin − départ)` sur l'Elo de référence, par cadence. Exemple de la spécification : 1800 / 2000 / 1920 donne 152 (couvert par un test). Le MVP général est la moyenne des scores normalisés (z-scores). Éligibilité : comptes vérifiés, au moins 30 parties classées, aucune sanction.
+
+## Comptes externes et vérification
+
+Saisir un pseudonyme ne prouve rien. Le joueur reçoit un code `POLYCHESS-XXXXXXXX` à placer dans le champ « localisation » de Chess.com ou dans la bio Lichess ; PolyChess le lit sur le profil public puis marque le compte « vérifié ». Aucun mot de passe n'est jamais demandé. Un compte vérifié ne peut appartenir qu'à un seul joueur.
+
+Les anomalies (compte partagé, pseudonyme modifié, saut d'Elo de 300 points ou plus, résultats contradictoires) créent une entrée à vérifier dans l'administration. Elles ne sont jamais présentées comme une accusation de triche.
+
+## Administration
+
+Onglet « Admin », avec le jeton : supervision (état des API, tâches, erreurs), tournois, résultats à valider, anomalies, membres, classements (recalcul, correction avec motif), journal d'audit. Chaque intervention enregistre auteur, date, motif et valeurs avant/après. Le journal est en ajout seul : des déclencheurs SQL refusent toute modification ou suppression.
+
+## Configuration (variables d'environnement)
+
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `PORT` | Port HTTP | 3000 |
+| `DB_PATH` | Fichier SQLite | `data/polychess.db` |
+| `ADMIN_TOKEN` | Jeton administrateur | généré au premier démarrage |
+| `USER_AGENT` | Identification auprès des API (URL du site ou contact recommandé) | `PolyChess/1.1 (…)` |
+| `LICHESS_TOKEN` | Jeton Lichess (création d'Arena) | aucun |
+| `DISCORD_WEBHOOK_URL` | Alertes Discord | aucun |
+| `DEMO_MODE` | Affiche la bannière de démonstration | désactivé |
+| `DISABLE_SCHEDULER` | Désactive les synchronisations automatiques | désactivé |
+| `MVP_MIN_GAMES` | Seuil de parties classées | 30 |
+
+Autres réglages, tous en variables d'environnement (voir `src/config.js`) : `SYNC_ACCOUNT_HOURS`, `SYNC_GAMES_HOURS`, `STALE_AFTER_HOURS`, `SYNC_MAX_ATTEMPTS`, `SUSPICIOUS_RATING_JUMP`, `ELO_START`, `ELO_K_PROVISIONAL`, `ELO_K_STANDARD`, `ELO_PROVISIONAL_GAMES`.
+
+## Mise en service avec les API réelles
+
+1. Utilisez Node.js `22.13` ou une version plus récente.
+2. Configurez un User-Agent identifiable, par exemple :
+   `USER_AGENT="PolyChess/1.1 (https://votre-domaine; contact: admin@votre-domaine)"`.
+3. Définissez un `ADMIN_TOKEN` long et aléatoire en production.
+4. Démarrez l'application avec `npm start`, puis ouvrez `Administration → Supervision`.
+5. Cliquez sur **Tester les connexions réelles**. Le diagnostic vérifie en direct l'accès à Chess.com et Lichess depuis le serveur qui héberge PolyChess.
+6. Les joueurs créent leur profil, associent leur pseudonyme Chess.com et/ou Lichess, puis prouvent qu'ils en sont propriétaires en ajoutant le code temporaire indiqué dans leur profil public.
+
+Aucun mot de passe Chess.com ou Lichess n'est demandé. Le rattachement repose sur les profils publics et les API officielles. Chess.com PubAPI est en lecture seule : PolyChess ne peut donc pas créer un tournoi Chess.com. Pour créer automatiquement une Arena Lichess, configurez `LICHESS_TOKEN` avec un jeton autorisant `tournament:write`.
+
+## Architecture
+
+```
+src/
+  server.js       serveur HTTP, fichiers statiques, limitation de débit, en-têtes de sécurité
+  api.js          routes /api (publiques, joueur, admin)
+  db.js           schéma SQLite (portable vers PostgreSQL), journal d'audit en ajout seul
+  elo.js          calculs purs : probabilité, mise à jour, rejeu, référence, MVP, z-scores
+  connectors/     Chess.com PubAPI et Lichess, normalisation des données
+  http-client.js  file séquentielle par plateforme, pause après 429
+  sync.js         tâches, reprises progressives, planificateur
+  players.js      profils, comptes, vérification, anomalies
+  ratings.js      Elo externes historisés, classements
+  tournaments.js  cycle de vie, inscriptions, résultats, validation
+  awards.js       MVP et distinctions
+public/           interface en JavaScript natif (aucune étape de compilation)
+scripts/          données de démonstration
+test/             tests unitaires, d'intégration et HTTP
+```
+
+## Choix assumés et limites
+
+- **Pile technique** : la spécification recommandait React, NestJS, PostgreSQL, Prisma, BullMQ et Redis, tout en précisant qu'il s'agit d'une proposition. Cette version utilise Node.js, SQLite et une file de tâches intégrée pour fonctionner sans aucune installation. Les tables suivent le modèle de la spécification ; le passage à PostgreSQL concerne surtout `src/db.js`.
+- **Authentification** : un jeton personnel `PC-XXXXXX.secret` (seul son empreinte est stockée) remplace un système de comptes complet. À remplacer par Better Auth ou équivalent avant une ouverture large.
+- **Diagnostic des API en direct** : dans Administration → Supervision, le bouton « Tester les connexions réelles » interroge séquentiellement les profils publics de référence `hikaru` (Chess.com) et `thibault` (Lichess). Cela valide l'accès réseau et la lecture des profils depuis l'instance déployée. Les tests automatisés du dépôt restent des tests simulés : ils ne remplacent pas ce diagnostic en production.
+- **Identification HTTP** : définissez `USER_AGENT` avec le nom de PolyChess et une URL de site ou un contact joignable. Les deux fournisseurs demandent un User-Agent explicite ; Lichess insiste particulièrement sur cette exigence.
+- **Lichess** ne fournit pas victoires, défaites et nulles par cadence : ces valeurs ne sont pas inventées (le profil l'indique).
+- **Fraîcheur** : les fréquences sont des objectifs de planification, pas des garanties de fraîcheur des fournisseurs.
+- **Sauvegardes** : copiez régulièrement le fichier SQLite (`sqlite3 data/polychess.db ".backup sauvegarde.db"`). Aucune sauvegarde automatique n'est incluse.
+- **Non couverts** : tests de charge, notifications par e-mail et Telegram, OAuth Lichess.
+
+
+## Déploiement sur Render
+
+Le dépôt inclut un Blueprint `render.yaml` pour créer le service web Node.js, exécuter `npm test` pendant le build, vérifier `/api/health` et déployer automatiquement les mises à jour de `main`. La base SQLite et le jeton d’administration généré par Render sont stockés sur le disque persistant monté sous `/var/data` ; aucun secret ni fichier de données n’est versionné dans Git.
+
+Le disque persistant Render nécessite un service payant. Le Blueprint demande l’instance `0.5c-512mb` (tarif affiché par Render : 7 USD/mois) et un disque de 1 Go (0,25 USD/Go/mois), soit environ **7,25 USD/mois**, hors taxes et éventuels dépassements. Le plan exact doit être vérifié et approuvé dans Render avant la création. Un disque attaché implique une seule instance et quelques secondes d’indisponibilité lors des déploiements. Références : [tarifs Render](https://render.com/pricing), [disques persistants](https://render.com/docs/disks).
+
+Après la première synchronisation approuvée, les pushs sur `main` déclenchent les déploiements automatiquement. Configurez `LICHESS_TOKEN` et `DISCORD_WEBHOOK_URL` directement dans l’environnement Render si vous souhaitez activer ces fonctions facultatives ; ne placez jamais leurs valeurs dans Git.
