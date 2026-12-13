@@ -98,6 +98,8 @@ nav.main a[aria-current="page"] {
   border-color: #f4d99d;
   box-shadow: 0 4px 14px rgba(206, 155, 72, .25);
 }
+.nav-icon { flex: 0 0 auto; color: #dfbd78; }
+nav.main a[aria-current="page"] .nav-icon { color: #241908; }
 .demo-banner {
   color: #fff0cf;
   background: rgba(111, 76, 25, .88);
@@ -227,7 +229,9 @@ pre { overflow-x: auto; color: #eadcc6; }
   .bar { display: grid; grid-template-columns: 1fr; padding: .65rem 14px .75rem; gap: .55rem; }
   .brand { justify-self: center; }
   nav.main { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; margin: 0; }
-  nav.main a { min-width: 0; padding: .4rem .25rem; font-size: .82rem; }
+  nav.main a { min-width: 0; min-height: 54px; padding: .4rem .25rem; flex-direction: column; gap: .12rem; font-size: .76rem; }
+  nav.main .nav-icon { width: 17px; height: 17px; }
+  nav.main .nav-label { white-space: nowrap; }
   main { padding: 1.2rem 14px 3rem; }
   footer { padding: 1rem 14px 1.5rem; }
   .g2, .g3 { grid-template-columns: minmax(0, 1fr); }
