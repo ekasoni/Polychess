@@ -2,19 +2,15 @@ services:
   - type: web
     name: polychess
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     region: frankfurt
     buildCommand: npm test
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
-    disk:
-      name: polychess-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: DB_PATH
-        value: /var/data/polychess.db
+        value: data/polychess.db
       - key: ADMIN_TOKEN
         generateValue: true
       - key: USER_AGENT
