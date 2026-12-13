@@ -18,7 +18,7 @@ async function render() {
   root.replaceChildren();
   if (!hit) { root.append(h('h1', null, 'Page introuvable'), h('p', null, h('a', { href: '#/' }, 'Retour aux classements'))); return; }
   const m = hit[0].exec(path);
-  document.title = 'PolyChess';
+  document.title = 'PolyChess Kinshasa';
   try { await hit[2](root, ...m.slice(1)); }
   catch (e) { root.append(h('div', { class: 'notice bad' }, h('strong', null, 'Impossible d’afficher cette page. '), e.message, ' ', h('a', { href: '#/' }, 'Retour'))); }
   window.scrollTo(0, 0);
