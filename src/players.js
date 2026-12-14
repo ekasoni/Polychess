@@ -120,6 +120,7 @@ export function makePlayers(ctx) {
     });
     ctx.notify(playerId, 'account_linked', `${PLATFORM_LABEL[acc.platform]} vérifié`, `Le compte ${acc.username} est confirmé.`);
     ctx.sync.enqueue('sync_account', { playerId, accountId: acc.id, platform: acc.platform, dedupe: true });
+    ctx.sync.enqueue('sync_games', { playerId, accountId: acc.id, platform: acc.platform, dedupe: true });
     return { status: 'verified' };
   }
 

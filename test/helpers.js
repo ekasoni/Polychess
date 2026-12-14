@@ -41,7 +41,7 @@ export function fakeConnectors() {
       if (!x) throw new ExternalNotFound(`${p} : ${u} introuvable`, { platform: p, status: 404 });
       return x.ratings ?? {};
     },
-    async fetchRecentGames(u) { guard(p); return state[p].recentGames?.[String(u).toLowerCase()] ?? []; },
+    async fetchRecentGames(u, options = {}) { this.calls.push(['games', u, structuredClone(options)]); guard(p); return state[p].recentGames?.[String(u).toLowerCase()] ?? []; },
     async fetchTournament(id) {
       guard(p);
       const t = state[p].tournaments[id];

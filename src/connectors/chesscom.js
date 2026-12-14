@@ -43,17 +43,34 @@ export function createChesscomConnector(client) {
       return out;
     },
 
-    async fetchRecentGames(username, { year, month }) {
-      const mm = String(month).padStart(2, '0');
-      const data = await client.json(`/pub/player/${u(username)}/games/${year}/${mm}`);
-      const games = Array.isArray(data?.games) ? data.games : [];
+    async fetchRecentGames(username, { since, until, year, month } = {}) {
+      const legacyMonth = Number.isInteger(year) && Number.isInteger(month);
+      const from = Number.isFinite(Number(since)) ? Number(since) : (legacyMonth ? -Infinity : Date.now() - 30 * 86_400_000);
+      const to = Number.isFinite(Number(until)) ? Number(until) : (legacyMonth ? Infinity : Date.now());
+      let months;
+      if (legacyMonth) months = [[year, month]];
+      else {
+        const archiveList = await client.json(`/pub/player/${u(username)}/games/archives`);
+        months = (Array.isArray(archiveList?.archives) ? archiveList.archives : [])
+          .map((url) => /\/games\/(\d{4})\/(\d{2})$/.exec(String(url)))
+          .filter(Boolean)
+          .map((m) => [Number(m[1]), Number(m[2])])
+          .filter(([y, m]) => Date.UTC(y, m, 1) > from && Date.UTC(y, m - 1, 1) <= to)
+          .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      }
       const out = [];
-      for (const g of games) {
-        const id = gameIdFromUrl(g.url);
-        const parsed = parseResult(g.white?.result, g.black?.result);
-        if (!id || !parsed) continue;
-        const cat = CATEGORIES.includes(g.time_class) ? g.time_class : null;
-        out.push({ externalId: id, white: g.white?.username, black: g.black?.username, result: parsed.result, status: parsed.status, playedAt: (g.end_time ?? 0) * 1000, rated: !!g.rated, category: cat, url: g.url });
+      for (const [y, m] of months) {
+        const mm = String(m).padStart(2, '0');
+        const data = await client.json(`/pub/player/${u(username)}/games/${y}/${mm}`);
+        for (const g of Array.isArray(data?.games) ? data.games : []) {
+          const playedAt = (g.end_time ?? 0) * 1000;
+          if (playedAt < from || playedAt > to) continue;
+          const id = gameIdFromUrl(g.url);
+          const parsed = parseResult(g.white?.result, g.black?.result);
+          if (!id || !parsed) continue;
+          const cat = CATEGORIES.includes(g.time_class) ? g.time_class : null;
+          out.push({ externalId: id, white: g.white?.username, black: g.black?.username, result: parsed.result, status: parsed.status, playedAt, rated: !!g.rated, category: cat, url: g.url });
+        }
       }
       return out;
     },

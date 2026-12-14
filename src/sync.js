@@ -165,19 +165,23 @@ export function makeSync(ctx) {
     const acc = db.prepare("SELECT * FROM external_accounts WHERE id = ? AND status = 'verified'").get(accountId);
     if (!acc) return { skipped: true };
     const conn = ctx.connectors[acc.platform];
-    const d = new Date(ctx.now());
-    let games;
-    if (acc.platform === 'chesscom') games = await conn.fetchRecentGames(acc.username, { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 });
-    else games = await conn.fetchRecentGames(acc.username, { since: ctx.now() - config.sync.gamesEveryMs * 2, max: 100 });
+    const syncAt = ctx.now();
+    const since = acc.games_synced_at == null
+      ? Math.max(0, syncAt - config.sync.gamesInitialBackfillMs)
+      : Math.max(0, acc.games_synced_at - config.sync.gamesOverlapMs);
+    const games = await conn.fetchRecentGames(acc.username, { since, until: syncAt });
+    if (!Array.isArray(games)) throw new Error(`${acc.platform} : l’export des parties n’a pas renvoyé une liste.`);
     let added = 0;
     const ins = db.prepare('INSERT OR IGNORE INTO external_games (platform, external_game_id, category, white, black, result, rated, played_at, url, imported_at) VALUES (?,?,?,?,?,?,?,?,?,?)');
     tx(db, () => {
       for (const g of games) {
         if (g.status === 'void') continue;
         // La contrainte UNIQUE(platform, external_game_id) garantit qu'une partie n'est jamais importée deux fois.
-        const r = ins.run(acc.platform, g.externalId, g.category ?? null, g.white, g.black, g.result, g.rated ? 1 : 0, g.playedAt ?? null, g.url ?? null, ctx.now());
+        const r = ins.run(acc.platform, g.externalId, g.category ?? null, g.white, g.black, g.result, g.rated ? 1 : 0, g.playedAt ?? null, g.url ?? null, syncAt);
         added += Number(r.changes);
       }
+      // Curseur avancé seulement après une collecte et un import terminés sans erreur.
+      db.prepare('UPDATE external_accounts SET games_synced_at = ? WHERE id = ?').run(syncAt, acc.id);
     });
     log(jobId, 'info', acc.platform, `${games.length} parties lues, ${added} nouvelles`);
     return { read: games.length, added };

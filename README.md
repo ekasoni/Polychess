@@ -26,7 +26,7 @@ Les joueurs de démonstration portent le mot « démo » partout, et une banniè
 ### Tests
 
 ```bash
-npm test                  # 42 tests : Elo, connecteurs, flux complets, API HTTP
+npm test                  # tests unitaires, connecteurs, flux complets et API HTTP
 ```
 
 ## Ce qui est automatique et ce qui reste manuel
@@ -34,7 +34,7 @@ npm test                  # 42 tests : Elo, connecteurs, flux complets, API HTTP
 | Opération | État |
 |---|---|
 | Synchronisation des profils, Elo et statistiques (toutes les 6 h) | Automatique |
-| Collecte des parties récentes (toutes les 12 h) | Automatique |
+| Collecte des parties (toutes les 12 h, rattrapage initial de 30 jours, curseur par compte et recouvrement de 48 h) | Automatique |
 | Reprise après erreur (attente progressive, pause d'une minute après un 429) | Automatique |
 | Calcul de l'Elo de référence, des classements, du MVP du mois précédent | Automatique |
 | Clôture/ouverture des inscriptions et avancement du tournoi selon l'horaire | Automatique |
@@ -77,7 +77,7 @@ Onglet « Admin », avec le jeton : supervision (état des API, tâches, erreurs
 | `DISABLE_SCHEDULER` | Désactive les synchronisations automatiques | désactivé |
 | `MVP_MIN_GAMES` | Seuil de parties classées | 30 |
 
-Autres réglages, tous en variables d'environnement (voir `src/config.js`) : `SYNC_ACCOUNT_HOURS`, `SYNC_GAMES_HOURS`, `STALE_AFTER_HOURS`, `SYNC_MAX_ATTEMPTS`, `SUSPICIOUS_RATING_JUMP`, `ELO_START`, `ELO_K_PROVISIONAL`, `ELO_K_STANDARD`, `ELO_PROVISIONAL_GAMES`.
+Autres réglages, tous en variables d'environnement (voir `src/config.js`) : `SYNC_ACCOUNT_HOURS`, `SYNC_GAMES_HOURS`, `SYNC_GAMES_BACKFILL_DAYS` (30 jours par défaut), `SYNC_GAMES_OVERLAP_HOURS` (48 h), `STALE_AFTER_HOURS`, `SYNC_MAX_ATTEMPTS`, `SUSPICIOUS_RATING_JUMP`, `ELO_START`, `ELO_K_PROVISIONAL`, `ELO_K_STANDARD`, `ELO_PROVISIONAL_GAMES`.
 
 ## Mise en service avec les API réelles
 
@@ -118,7 +118,7 @@ test/             tests unitaires, d'intégration et HTTP
 - **Diagnostic des API en direct** : dans Administration → Supervision, le bouton « Tester les connexions réelles » interroge séquentiellement les profils publics de référence `hikaru` (Chess.com) et `thibault` (Lichess). Cela valide l'accès réseau et la lecture des profils depuis l'instance déployée. Les tests automatisés du dépôt restent des tests simulés : ils ne remplacent pas ce diagnostic en production.
 - **Identification HTTP** : définissez `USER_AGENT` avec le nom de PolyChess et une URL de site ou un contact joignable. Les deux fournisseurs demandent un User-Agent explicite ; Lichess insiste particulièrement sur cette exigence.
 - **Lichess** ne fournit pas victoires, défaites et nulles par cadence : ces valeurs ne sont pas inventées (le profil l'indique).
-- **Fraîcheur** : les fréquences sont des objectifs de planification, pas des garanties de fraîcheur des fournisseurs.
+- **Fraîcheur** : les fréquences sont des objectifs de planification, pas des garanties de fraîcheur des fournisseurs. La demande manuelle relance désormais profils/Elo et parties; la page du joueur affiche la date du dernier import.
 - **Sauvegardes** : copiez régulièrement le fichier SQLite (`sqlite3 data/polychess.db ".backup sauvegarde.db"`). Aucune sauvegarde automatique n'est incluse.
 - **Non couverts** : tests de charge, notifications par e-mail et Telegram, OAuth Lichess.
 

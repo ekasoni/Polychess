@@ -43,6 +43,12 @@ test('API de bout en bout : profil, comptes, classement, tournoi, permissions', 
     assert.equal((await call('POST', `/api/players/${id}/accounts/${link.body.accountId}/verify`, { token: tok })).body.status, 'verified');
     await ctx.sync.drain();
 
+    const manual = await call('POST', `/api/sync/${id}`, { token: tok });
+    assert.equal(manual.status, 202);
+    assert.equal(manual.body.queued.sync_account.length, 1);
+    assert.equal(manual.body.queued.sync_games.length, 1);
+    assert.equal((await call('POST', `/api/sync/${id}`, { token: tok })).status, 429);
+
     const prof = await call('GET', `/api/players/${id}`);
     assert.equal(prof.body.ratings.blitz.reference.rating, 1800);
     assert.equal(prof.body.ratings.blitz.reference.provisional, true);
@@ -67,6 +73,7 @@ test('API de bout en bout : profil, comptes, classement, tournoi, permissions', 
     assert.equal((await call('POST', `/api/tournaments/${t.body.id}/register`, { token: tok })).status, 409);
     const me = await call('GET', '/api/me', { token: tok });
     assert.equal(me.body.registrations.length, 1);
+    assert.ok(me.body.accounts[0].games_synced_at);
     assert.ok(me.body.notifications.some((n) => n.kind === 'registration'));
 
     // supervision

@@ -49,7 +49,7 @@ export function createRouter(ctx, { adminToken }) {
   add('GET', '/api/me', 'player', ({ player }) => {
     const id = player.id;
     const base = db.prepare('SELECT id, display_name, country, avatar_url, status, notif_prefs FROM players WHERE id = ?').get(id);
-    const accounts = db.prepare("SELECT id, platform, username, status, verification_code, verified_at, last_checked_at, last_error FROM external_accounts WHERE player_id = ? AND status != 'revoked'").all(id)
+    const accounts = db.prepare("SELECT id, platform, username, status, verification_code, verified_at, last_checked_at, last_error, games_synced_at FROM external_accounts WHERE player_id = ? AND status != 'revoked'").all(id)
       .map((a) => ({ ...a, verification_code: a.status === 'pending' ? a.verification_code : null }));
     const notifications = db.prepare('SELECT id, kind, title, body, created_at, read_at FROM notifications WHERE player_id = ? ORDER BY created_at DESC, id DESC LIMIT 50').all(id);
     const registrations = db.prepare('SELECT r.tournament_id, t.name, r.polyfun_status, r.external_status, t.external_url FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE r.player_id = ? AND r.polyfun_status IN (\'registered\',\'waitlist\')').all(id);
@@ -62,11 +62,17 @@ export function createRouter(ctx, { adminToken }) {
   add('POST', '/api/sync/:playerId', 'player', ({ params }) => {
     const accs = db.prepare("SELECT id, platform FROM external_accounts WHERE player_id = ? AND status = 'verified'").all(params.playerId);
     if (!accs.length) throw new AppError(422, 'aucun_compte_verifie', 'Aucun compte vérifié à synchroniser.');
-    // Limite : une demande manuelle toutes les 10 minutes par compte (respect des API).
-    const recent = db.prepare("SELECT 1 FROM sync_jobs WHERE type = 'sync_account' AND player_id = ? AND created_at > ? AND status != 'failed' LIMIT 1").get(params.playerId, ctx.now() - 10 * 60_000);
-    if (recent) throw new AppError(429, 'trop_frequent', 'Une synchronisation a déjà été demandée il y a moins de 10 minutes.');
-    const ids = accs.map((a) => ctx.sync.enqueue('sync_account', { playerId: params.playerId, accountId: a.id, platform: a.platform, dedupe: true }));
-    return { __status: 202, queued: ids };
+    // Limite : une demande manuelle toutes les 10 minutes par joueur (respect des API).
+    const now = ctx.now();
+    const last = db.prepare('SELECT manual_sync_requested_at FROM players WHERE id = ?').get(params.playerId)?.manual_sync_requested_at;
+    if (last != null && last > now - 10 * 60_000) throw new AppError(429, 'trop_frequent', 'Une synchronisation manuelle a déjà été demandée il y a moins de 10 minutes.');
+    const queued = { sync_account: [], sync_games: [] };
+    for (const a of accs) {
+      queued.sync_account.push(ctx.sync.enqueue('sync_account', { playerId: params.playerId, accountId: a.id, platform: a.platform, dedupe: true }));
+      queued.sync_games.push(ctx.sync.enqueue('sync_games', { playerId: params.playerId, accountId: a.id, platform: a.platform, dedupe: true }));
+    }
+    db.prepare('UPDATE players SET manual_sync_requested_at = ? WHERE id = ?').run(now, params.playerId);
+    return { __status: 202, queued, queuedAt: now };
   });
   add('POST', '/api/notifications/read', 'player', ({ player }) => { db.prepare('UPDATE notifications SET read_at = ? WHERE player_id = ? AND read_at IS NULL').run(ctx.now(), player.id); return { ok: true }; });
   add('POST', '/api/tournaments/:id/register', 'player', async ({ params, player }) => ({ __status: 201, ...(await ctx.tournaments.register(int(params.id), player.id)) }));
@@ -138,8 +144,13 @@ export function createRouter(ctx, { adminToken }) {
   })));
   add('POST', '/api/admin/players/:id/status', 'admin', ({ params, body, actor }) => ctx.players.setStatus(params.id, body.status, actor, body.reason));
   add('POST', '/api/admin/players/:id/sync', 'admin', ({ params }) => {
-    const accs = db.prepare("SELECT id, platform FROM external_accounts WHERE player_id = ? AND status IN ('verified','pending','not_found','closed')").all(params.id);
-    return { __status: 202, queued: accs.map((a) => ctx.sync.enqueue('sync_account', { playerId: params.id, accountId: a.id, platform: a.platform, dedupe: true })) };
+    const accs = db.prepare("SELECT id, platform, status FROM external_accounts WHERE player_id = ? AND status IN ('verified','pending','not_found','closed')").all(params.id);
+    const queued = { sync_account: [], sync_games: [] };
+    for (const a of accs) {
+      queued.sync_account.push(ctx.sync.enqueue('sync_account', { playerId: params.id, accountId: a.id, platform: a.platform, dedupe: true }));
+      if (a.status === 'verified') queued.sync_games.push(ctx.sync.enqueue('sync_games', { playerId: params.id, accountId: a.id, platform: a.platform, dedupe: true }));
+    }
+    return { __status: 202, queued };
   });
   add('POST', '/api/admin/accounts/:id/rename', 'admin', async ({ params, body, actor }) => {
     if (!body.reason) throw badRequest('Un motif est obligatoire.');

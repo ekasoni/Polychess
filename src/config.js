@@ -16,6 +16,8 @@ export function loadConfig(env = process.env) {
     sync: {
       accountEveryMs: num(env.SYNC_ACCOUNT_HOURS, 6) * HOUR, // profils + Elo + stats (même appel API)
       gamesEveryMs: num(env.SYNC_GAMES_HOURS, 12) * HOUR,
+      gamesInitialBackfillMs: num(env.SYNC_GAMES_BACKFILL_DAYS, 30) * DAY,
+      gamesOverlapMs: num(env.SYNC_GAMES_OVERLAP_HOURS, 48) * HOUR,
       staleAfterMs: num(env.STALE_AFTER_HOURS, 48) * HOUR,
       maxAttempts: num(env.SYNC_MAX_ATTEMPTS, 6),
       backoffBaseMs: num(env.SYNC_BACKOFF_SECONDS, 60) * 1000,

@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS players (
   token_hash    TEXT NOT NULL,
   notif_prefs   TEXT NOT NULL DEFAULT '{}',
   created_at    INTEGER NOT NULL,
-  last_synced_at INTEGER
+  last_synced_at INTEGER,
+  manual_sync_requested_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_players_name ON players(display_name COLLATE NOCASE);
 
@@ -36,7 +37,8 @@ CREATE TABLE IF NOT EXISTS external_accounts (
   created_at    INTEGER NOT NULL,
   revoked_at    INTEGER,
   last_checked_at INTEGER,
-  last_error    TEXT
+  last_error    TEXT,
+  games_synced_at INTEGER
 );
 -- Un compte externe vérifié ne peut appartenir qu'à un seul joueur.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_account_verified
@@ -298,6 +300,10 @@ export function openDb(file = ':memory:') {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA);
+  const playerColumns = new Set(db.prepare('PRAGMA table_info(players)').all().map((c) => c.name));
+  if (!playerColumns.has('manual_sync_requested_at')) db.exec('ALTER TABLE players ADD COLUMN manual_sync_requested_at INTEGER');
+  const accountColumns = new Set(db.prepare('PRAGMA table_info(external_accounts)').all().map((c) => c.name));
+  if (!accountColumns.has('games_synced_at')) db.exec('ALTER TABLE external_accounts ADD COLUMN games_synced_at INTEGER');
   return db;
 }
 

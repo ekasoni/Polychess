@@ -24,7 +24,7 @@ export async function mePage(root) {
     const profileUrl = platform === 'chesscom' ? `https://www.chess.com/member/${encodeURIComponent(a.username)}` : `https://lichess.org/@/${encodeURIComponent(a.username)}`;
     box.append(h('div', { class: 'row' }, h('strong', null, a.username), a.status === 'verified' ? chip('Vérifié', 'ok') : a.status === 'pending' ? chip('Preuve à fournir', 'warn') : chip(a.status === 'not_found' ? 'Introuvable' : 'Fermé', 'bad')),
       h('p', { class: 'small' }, h('a', { href: profileUrl, target: '_blank', rel: 'noopener noreferrer' }, `Ouvrir le profil ${PLAT[platform]} ↗`)),
-      h('p', { class: 'hint' }, `Dernière vérification : ${ago(a.last_checked_at)}`));
+      h('p', { class: 'hint' }, `Dernière vérification du profil : ${ago(a.last_checked_at)} · Dernier import des parties : ${ago(a.games_synced_at)}`));
     if (a.status === 'pending') {
       box.append(h('div', { class: 'stack' },
         h('p', { class: 'small' }, `Pour prouver que ce compte est le vôtre, ajoutez ce code dans ${platform === 'chesscom' ? 'le champ « Lieu » (Location) de votre profil Chess.com' : 'la biographie de votre profil Lichess'}, enregistrez, puis cliquez sur « Vérifier ». Vous pourrez retirer le code ensuite.`),
@@ -42,7 +42,7 @@ export async function mePage(root) {
   root.append(
     h('div', { class: 'row between' }, h('h1', null, `Bonjour ${pl.display_name}`), h('div', { class: 'row' },
       h('a', { class: 'btn', href: `#/joueur/${pl.id}` }, 'Voir mon profil public'),
-      h('button', { onClick: async () => { await run(() => api(`/api/sync/${pl.id}`, { method: 'POST', as: 'player' }), 'Synchronisation demandée.'); } }, 'Synchroniser maintenant'),
+      h('button', { onClick: async () => { await run(() => api(`/api/sync/${pl.id}`, { method: 'POST', as: 'player' }), 'Mise à jour du profil et import des parties demandés.'); } }, 'Synchroniser maintenant'),
       h('button', { onClick: async () => { if (await confirmDialog('Se déconnecter ?', 'Conservez votre jeton : sans lui vous ne pourrez plus gérer ce profil.', 'Se déconnecter')) { setPlayerToken(''); location.hash = '#/'; location.reload(); } } }, 'Se déconnecter'))),
     pl.status === 'suspended' ? h('div', { class: 'notice bad' }, 'Votre profil est suspendu : vous ne pouvez plus modifier vos comptes ni vous inscrire.') : null,
     h('p', { class: 'muted' }, `Identifiant PolyChess : ${pl.id}`),

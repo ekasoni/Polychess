@@ -58,6 +58,19 @@ test('Chess.com : compte fermé reconnu', async () => {
   assert.equal((await c.fetchProfile('gone')).status, 'banned');
 });
 
+test('Chess.com : rattrapage depuis le curseur sur plusieurs archives mensuelles', async () => {
+  const since = Date.UTC(2026, 10, 15), until = Date.UTC(2026, 11, 10);
+  const game = (id, end) => ({ url: `https://www.chess.com/game/live/${id}`, end_time: end / 1000, time_class: 'blitz', rated: true, white: { username: 'A', result: 'win' }, black: { username: 'B', result: 'resigned' } });
+  const f = mockFetch({
+    '/pub/player/joueur/games/archives': res(200, { archives: ['https://api.chess.com/pub/player/joueur/games/2026/10', 'https://api.chess.com/pub/player/joueur/games/2026/11', 'https://api.chess.com/pub/player/joueur/games/2026/12'] }),
+    '/pub/player/joueur/games/2026/11': res(200, { games: [game('1001', Date.UTC(2026, 10, 14)), game('1002', Date.UTC(2026, 10, 20))] }),
+    '/pub/player/joueur/games/2026/12': res(200, { games: [game('1003', Date.UTC(2026, 11, 5)), game('1004', Date.UTC(2026, 11, 11))] }),
+  });
+  const games = await createChesscomConnector(client('chesscom', f)).fetchRecentGames('Joueur', { since, until });
+  assert.deepEqual(games.map((g) => g.externalId), ['1002', '1003']);
+  assert.equal(f.log.some((x) => x.url.endsWith('/2026/10')), false);
+});
+
 test('Lichess : profil, preuve dans la biographie, cadences ; W/D/L non inventés', async () => {
   const f = mockFetch({
     '/api/user/thibault': res(200, { id: 'thibault', username: 'Thibault', perfs: { bullet: { games: 50, rating: 2000, prov: true }, blitz: { games: 200, rating: 2100 }, rapid: { games: 0, rating: 1500 } }, profile: { bio: 'code POLYCHESS-ZZZ99999' } }),
@@ -76,6 +89,17 @@ test('Lichess : profil, preuve dans la biographie, cadences ; W/D/L non inventé
 test('Lichess : compte fermé', async () => {
   const f = mockFetch({ '/api/user/old': res(200, { id: 'old', username: 'Old', disabled: true }) });
   assert.equal((await createLichessConnector(client('lichess', f)).fetchProfile('old')).status, 'closed');
+});
+
+test('Lichess : export borné par since/until sans plafond fixe à 100 parties', async () => {
+  const since = Date.UTC(2026, 10, 1), until = since + 60_000;
+  const g = { id: 'game1234', status: 'mate', winner: 'white', rated: false, speed: 'blitz', lastMoveAt: since + 1000, players: { white: { user: { name: 'A' } }, black: { user: { name: 'B' } } } };
+  const path = `/api/games/user/joueur?moves=false&since=${since}&until=${until}&sort=dateAsc`;
+  const f = mockFetch({ [path]: res(200, JSON.stringify(g)) });
+  const games = await createLichessConnector(client('lichess', f)).fetchRecentGames('Joueur', { since, until });
+  assert.equal(games.length, 1);
+  assert.equal(games[0].rated, false);
+  assert.equal(new URL(`https://lichess.org${f.log[0].url}`).searchParams.get('max'), null);
 });
 
 test('404 => ExternalNotFound ; 5xx / réseau => ExternalUnavailable ; JSON invalide => ExternalBadData', async () => {

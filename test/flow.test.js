@@ -161,6 +161,22 @@ test('parties externes : doublons rejetés (plateforme + identifiant externe)', 
   assert.equal(db.prepare('SELECT COUNT(*) c FROM external_games').get().c, 2);
 });
 
+test('rattrapage de parties : curseur persistant et recouvrement de 48 h', async () => {
+  const start = Date.UTC(2026, 10, 1), app = makeTestApp({ start });
+  const { ctx, clock, db, fake, config } = app;
+  await addPlayer(app, 'Curseur', { lichess: { name: 'cursor_li', ratings: { blitz: rt(1700) } } });
+  const acc = db.prepare('SELECT id, games_synced_at FROM external_accounts').get();
+  const calls = fake.connectors.lichess.calls.filter((c) => c[0] === 'games');
+  assert.equal(calls[0][2].since, start - config.sync.gamesInitialBackfillMs);
+  assert.equal(acc.games_synced_at, start);
+  clock.advance(10 * HOUR);
+  await ctx.sync.syncGames(acc.id);
+  const next = fake.connectors.lichess.calls.filter((c) => c[0] === 'games').at(-1);
+  assert.equal(next[2].since, start - config.sync.gamesOverlapMs);
+  assert.equal(next[2].until, clock());
+  assert.equal(db.prepare('SELECT games_synced_at FROM external_accounts WHERE id = ?').get(acc.id).games_synced_at, clock());
+});
+
 // ------------------------------------------------------------------ tournois
 async function tournamentSetup() {
   const app = makeTestApp({ start: Date.UTC(2026, 10, 1, 8) });

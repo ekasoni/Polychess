@@ -1,5 +1,5 @@
 import { ExternalBadData, ExternalForbidden } from '../errors.js';
-import { CATEGORIES } from '../util.js';
+import { CATEGORIES, DAY } from '../util.js';
 
 /*
  * Lichess — API publique (lecture) ; création de tournoi Arena possible avec un jeton OAuth
@@ -32,10 +32,20 @@ export function createLichessConnector(client, { token = null } = {}) {
       return out;
     },
 
-    async fetchRecentGames(username, { since, max = 100 }) {
-      const q = new URLSearchParams({ max: String(max), rated: 'true', moves: 'false', ...(since ? { since: String(since) } : {}) });
-      const rows = await client.ndjson(`/api/games/user/${u(username)}?${q}`);
-      return rows.map(normalizeGame).filter(Boolean);
+    async fetchRecentGames(username, { since, until, max } = {}) {
+      const from = Number.isFinite(Number(since)) ? Number(since) : Date.now() - 30 * DAY;
+      const to = Number.isFinite(Number(until)) ? Number(until) : Date.now();
+      if (to < from) return [];
+      const out = [];
+      const chunkMs = 7 * DAY;
+      for (let start = from; start <= to; start += chunkMs) {
+        const end = Math.min(to, start + chunkMs - 1);
+        const q = new URLSearchParams({ moves: 'false', since: String(Math.trunc(start)), until: String(Math.trunc(end)), sort: 'dateAsc' });
+        if (max != null && Number.isFinite(Number(max)) && Number(max) > 0) q.set('max', String(Math.trunc(Number(max))));
+        const rows = await client.ndjson(`/api/games/user/${u(username)}?${q}`);
+        out.push(...rows.map(normalizeGame).filter(Boolean));
+      }
+      return out;
     },
 
     async fetchTournament(id, format = 'arena') {
