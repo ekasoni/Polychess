@@ -43,14 +43,14 @@ export async function rankingsPage(root) {
           showGames ? h('td', { class: 'r num' }, r.games ?? '—') : null))))) : empty(view.scope === 'competitif' ? 'Aucune partie de tournoi validée pour le moment : le classement compétitif se remplit après le premier tournoi PolyFun terminé.' : 'Aucun joueur classé avec ces filtres.'),
     );
   };
-  const controls = h('div', { class: 'stack' });
+  const controls = h('div', { class: 'filter-panel' });
   const drawControls = () => {
     const ranges = ['competitif', 'progression'].includes(view.scope);
-    controls.replaceChildren(h('div', { class: 'row' },
+    controls.replaceChildren(h('div', { class: 'filter-row' },
       segmented(SCOPES, view.scope, (v) => { view.scope = v; drawControls(); draw(); }, 'Type de classement'),
       segmented(Object.entries(CAT).filter(([k]) => view.scope !== 'progression' || k !== 'all'), view.category, (v) => { view.category = v; drawControls(); draw(); }, 'Cadence'),
       h('label', { class: 'row', style: 'margin:0;font-weight:500' }, h('input', { type: 'checkbox', checked: view.eligible, onChange: (e) => { view.eligible = e.target.checked; draw(); } }), 'Éligibles uniquement')),
-      ranges ? h('div', { class: 'row' },
+      ranges ? h('div', { class: 'filter-row' },
         h('label', { style: 'margin:0' }, 'Mois ', h('input', { type: 'month', value: view.month, onChange: (e) => { view.month = e.target.value; view.season = ''; drawControls(); draw(); } })),
         state.config.seasons.length ? h('label', { style: 'margin:0' }, 'Saison ', h('select', { onChange: (e) => { view.season = e.target.value; draw(); } },
           h('option', { value: '' }, '—'), state.config.seasons.map((s) => h('option', { value: s.id, selected: String(s.id) === String(view.season) }, s.name)))) : null,
@@ -59,7 +59,18 @@ export async function rankingsPage(root) {
   };
   if (view.scope === 'progression' && view.category === 'all') view.category = 'blitz';
   drawControls();
-  root.append(h('h1', null, 'Classements'), controls, holder);
+  const hero = h('section', { class: 'leader-hero' },
+    h('div', { class: 'hero-copy' },
+      h('div', { class: 'hero-kicker' }, 'PolyChess · Kinshasa'),
+      h('h1', null, 'Le jeu réunit ', h('em', null, 'Kinshasa.')),
+      h('p', { class: 'hero-description' }, 'Suivez les classements de la communauté et retrouvez les tournois PolyFun en un seul endroit.'),
+      h('div', { class: 'hero-actions' }, h('a', { class: 'btn hero-primary', href: '#/joueurs' }, 'Trouver un joueur'), h('a', { class: 'btn hero-secondary', href: '#/tournois' }, 'Voir les tournois'))),
+    h('div', { class: 'hero-side' }, h('div', { class: 'hero-medal', 'aria-hidden': 'true' }, '♘'),
+      h('div', null, h('span', { class: 'hero-side-kicker' }, 'Le classement PolyChess'), h('strong', { class: 'hero-side-title' }, 'Chaque partie compte.'),
+        h('p', { class: 'hero-side-copy' }, 'Elo de référence, compétitif et plateformes, avec des repères clairement séparés.'))));
+  root.append(hero, h('section', { class: 'ranking-section' },
+    h('div', { class: 'section-heading' }, h('div', null, h('h2', null, 'Classement de la communauté'), h('p', null, 'Choisissez un repère et une cadence pour explorer les résultats.'))),
+    controls, holder));
   draw();
 }
 
@@ -67,10 +78,19 @@ export async function playersPage(root) {
   const list = h('div', { class: 'grid g3' });
   const load = async (s = '') => {
     const players = await api(`/api/players?search=${encodeURIComponent(s)}`);
-    list.replaceChildren(...(players.length ? players.map((p) => h('a', { class: 'card', href: `#/joueur/${p.id}`, style: 'text-decoration:none;color:inherit' }, h('strong', null, `${flag(p.country)} ${p.name}`), p.demo ? h('div', null, demoChip(true)) : null, p.status !== 'active' ? h('div', null, chip(p.status === 'suspended' ? 'Suspendu' : 'Inactif', 'bad')) : null)) : [empty('Aucun joueur trouvé.')]));
+    list.replaceChildren(...(players.length ? players.map((p) => {
+      const initials = String(p.name ?? '?').trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase('fr-FR') ?? '').join('');
+      return h('a', { class: 'card player-card', href: `#/joueur/${p.id}` },
+        h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials),
+        h('span', { class: 'player-card-copy' }, h('strong', null, `${flag(p.country)} ${p.name}`),
+          h('small', null, p.status === 'active' ? 'Membre de la communauté' : p.status === 'suspended' ? 'Profil suspendu' : 'Profil inactif'),
+          p.demo ? demoChip(true) : null),
+        h('span', { class: 'player-arrow', 'aria-hidden': 'true' }, '→'));
+    }) : [empty('Aucun joueur trouvé.')]));
   };
   let timer;
-  root.append(h('h1', null, 'Joueurs'), h('div', { class: 'field' }, h('label', { for: 'q' }, 'Rechercher un joueur'), h('input', { id: 'q', type: 'search', onInput: (e) => { clearTimeout(timer); timer = setTimeout(() => load(e.target.value), 250); } })), list);
+  root.append(h('div', { class: 'section-heading page-heading' }, h('div', null, h('h1', null, 'Les joueurs'), h('p', null, 'Les visages et les profils de la communauté PolyChess.'))),
+    h('div', { class: 'field player-search' }, h('label', { for: 'q' }, 'Rechercher un joueur'), h('input', { id: 'q', type: 'search', placeholder: 'Nom du joueur', onInput: (e) => { clearTimeout(timer); timer = setTimeout(() => load(e.target.value), 250); } })), list);
   await load();
 }
 
