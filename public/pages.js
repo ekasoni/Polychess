@@ -1,6 +1,6 @@
 import { h, svg, api, state, run, toast, chip, empty, segmented, fmtDate, fmtDay, elo, signed, ago, CAT, PLAT, flag, lineChart, playerId, askReason } from './lib.js';
 
-const SCOPES = [['reference', 'Elo PolyChess'], ['competitif', 'Elo des tournois'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['progression', 'Gain mensuel']];
+const SCOPES = [['reference', 'Elo de référence'], ['competitif', 'Elo compétitif'], ['ranking', 'Ranking compétition'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['progression', 'Progression']];
 const view = { scope: 'reference', category: 'blitz', eligible: false, month: '', season: '' };
 
 const playerLink = (id, name) => h('a', { href: `#/joueur/${id}` }, name);
@@ -10,24 +10,27 @@ export async function rankingsPage(root) {
   const draw = async () => {
     const q = new URLSearchParams({ scope: view.scope, category: view.category });
     if (view.eligible) q.set('eligible', '1');
-    if (['competitif', 'progression'].includes(view.scope)) { if (view.season) q.set('season', view.season); else if (view.month) q.set('month', view.month); }
+    if (['competitif', 'ranking', 'progression'].includes(view.scope)) { if (view.season) q.set('season', view.season); else if (view.month) q.set('month', view.month); }
     holder.replaceChildren(h('p', { class: 'muted' }, 'Chargement du classement…'));
     let data;
     try { data = await api(`/api/rankings?${q}`); } catch (e) { holder.replaceChildren(h('div', { class: 'notice bad' }, e.message)); return; }
     const prog = view.scope === 'progression';
+    const ranking = view.scope === 'ranking';
     const rows = data.rows;
     const showGames = rows.some((r) => r.games != null);
     holder.replaceChildren(
       data.period ? h('p', { class: 'muted' }, `Période : ${data.period.label}`) : null,
       rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'sheet' },
         h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Joueur'),
-          h('th', { class: 'r' }, prog ? 'Gain' : 'Elo'), h('th', null, 'Statut'), showGames ? h('th', { class: 'r' }, 'Parties') : null)),
+          h('th', { class: 'r' }, prog ? 'Gain' : ranking ? 'Points' : 'Elo'), h('th', null, 'Statut'), showGames ? h('th', { class: 'r' }, 'Parties') : null)),
         h('tbody', null, rows.map((r) => h('tr', { class: r.rank === 1 ? 'top1' : '' },
           h('td', { class: 'rank' }, r.rank),
           h('td', { class: 'name' }, `${flag(r.country)} `, playerLink(r.playerId, r.name)),
           prog
             ? h('td', { class: 'elo' }, h('span', { class: r.gain >= 0 ? 'gain-pos' : 'gain-neg' }, signed(r.gain)), h('div', { class: 'small muted num', style: 'font-family:var(--sans);font-weight:400' }, `${elo(r.start)} → ${elo(r.rating)}`))
-            : h('td', { class: 'elo num' }, elo(r.rating)),
+            : ranking
+              ? h('td', { class: 'elo num' }, h('span', { class: r.points >= 0 ? 'gain-pos' : 'gain-neg' }, signed(r.points)), h('div', { class: 'small muted', style: 'font-family:var(--sans);font-weight:400' }, `${r.wins} V · ${r.draws} N · ${r.losses} D`))
+              : h('td', { class: 'elo num' }, elo(r.rating)),
           h('td', null, h('div', { class: 'row' },
             r.provisional ? chip(view.scope === 'competitif' ? 'En début de parcours' : 'Une plateforme liée', 'warn') : null,
             r.stale ? chip('À actualiser', 'bad') : null,
@@ -38,7 +41,7 @@ export async function rankingsPage(root) {
   };
   const controls = h('div', { class: 'filter-panel' });
   const drawControls = () => {
-    const ranges = ['competitif', 'progression'].includes(view.scope);
+    const ranges = ['competitif', 'ranking', 'progression'].includes(view.scope);
     controls.replaceChildren(h('div', { class: 'filter-row' },
       segmented(SCOPES, view.scope, (v) => { view.scope = v; drawControls(); draw(); }, 'Type de classement'),
       segmented(Object.entries(CAT).filter(([k]) => view.scope !== 'progression' || k !== 'all'), view.category, (v) => { view.category = v; drawControls(); draw(); }, 'Cadence'),
@@ -62,7 +65,7 @@ export async function rankingsPage(root) {
       h('div', null, h('span', { class: 'hero-side-kicker' }, 'Le classement PolyChess'), h('strong', { class: 'hero-side-title' }, 'Chaque partie compte.'),
         h('p', { class: 'hero-side-copy' }, 'Les classements, les joueurs et les compétitions de Kinshasa.'))));
   root.append(hero, h('section', { class: 'ranking-section' },
-    h('div', { class: 'section-heading' }, h('div', null, h('h2', null, 'Classement de la communauté'), h('p', null, 'Choisissez un repère et une cadence pour explorer les résultats.'))),
+    h('div', { class: 'section-heading' }, h('div', null, h('h2', null, 'Classement de la communauté'), h('p', null, 'Elo, performances en tournoi et progression : chaque indicateur a sa propre logique.'))),
     controls, holder));
   draw();
 }
