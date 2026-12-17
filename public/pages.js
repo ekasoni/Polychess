@@ -1,6 +1,6 @@
 import { h, svg, api, state, run, toast, chip, empty, segmented, fmtDate, fmtDay, elo, signed, ago, CAT, PLAT, flag, lineChart, playerId, askReason } from './lib.js';
 
-const SCOPES = [['reference', 'Elo PolyChess'], ['competitif', 'Elo des tournois'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['progression', 'Gain mensuel']];
+const SCOPES = [['reference', 'Elo PolyChess'], ['competitif', 'Elo des tournois'], ['ranking', 'PolyChess Ranking'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['progression', 'Gain mensuel']];
 const view = { scope: 'reference', category: 'blitz', eligible: false, month: '', season: '' };
 
 const playerLink = (id, name) => h('a', { href: `#/joueur/${id}` }, name);
@@ -15,19 +15,23 @@ export async function rankingsPage(root) {
     let data;
     try { data = await api(`/api/rankings?${q}`); } catch (e) { holder.replaceChildren(h('div', { class: 'notice bad' }, e.message)); return; }
     const prog = view.scope === 'progression';
+    const ranking = view.scope === 'ranking';
     const rows = data.rows;
     const showGames = rows.some((r) => r.games != null);
     holder.replaceChildren(
       data.period ? h('p', { class: 'muted' }, `Période : ${data.period.label}`) : null,
+      ranking ? h('div', { class: 'notice info' }, h('strong', null, 'Méthode PolyChess Ranking. '), 'Base de 1 000 points, puis +20 × (résultat obtenu − résultat attendu) par partie confirmée. Le résultat attendu dépend de l’écart Elo avant la partie. Seuls les tournois PolyFun terminés et validés comptent. Ce classement est distinct de l’Elo.') : null,
       rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'sheet' },
         h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Joueur'),
-          h('th', { class: 'r' }, prog ? 'Gain' : 'Elo'), h('th', null, 'Statut'), showGames ? h('th', { class: 'r' }, 'Parties') : null)),
+          h('th', { class: 'r' }, prog ? 'Gain' : ranking ? 'Points' : 'Elo'), h('th', null, 'Statut'), showGames ? h('th', { class: 'r' }, 'Parties') : null)),
         h('tbody', null, rows.map((r) => h('tr', { class: r.rank === 1 ? 'top1' : '' },
           h('td', { class: 'rank' }, r.rank),
           h('td', { class: 'name' }, `${flag(r.country)} `, playerLink(r.playerId, r.name)),
           prog
             ? h('td', { class: 'elo' }, h('span', { class: r.gain >= 0 ? 'gain-pos' : 'gain-neg' }, signed(r.gain)), h('div', { class: 'small muted num', style: 'font-family:var(--sans);font-weight:400' }, `${elo(r.start)} → ${elo(r.rating)}`))
-            : h('td', { class: 'elo num' }, elo(r.rating)),
+            : ranking
+              ? h('td', { class: 'elo num' }, `${Number(r.points).toFixed(1)} pts`, h('div', { class: 'small muted num', style: 'font-family:var(--sans);font-weight:400' }, `${signed(r.gain)} pts`))
+              : h('td', { class: 'elo num' }, elo(r.rating)),
           h('td', null, h('div', { class: 'row' },
             r.provisional ? chip(view.scope === 'competitif' ? 'En début de parcours' : 'Une plateforme liée', 'warn') : null,
             r.stale ? chip('À actualiser', 'bad') : null,
@@ -38,7 +42,7 @@ export async function rankingsPage(root) {
   };
   const controls = h('div', { class: 'filter-panel' });
   const drawControls = () => {
-    const ranges = ['competitif', 'progression'].includes(view.scope);
+    const ranges = ['competitif', 'progression', 'ranking'].includes(view.scope);
     controls.replaceChildren(h('div', { class: 'filter-row' },
       segmented(SCOPES, view.scope, (v) => { view.scope = v; drawControls(); draw(); }, 'Type de classement'),
       segmented(Object.entries(CAT).filter(([k]) => view.scope !== 'progression' || k !== 'all'), view.category, (v) => { view.category = v; drawControls(); draw(); }, 'Cadence'),
@@ -47,7 +51,7 @@ export async function rankingsPage(root) {
         h('label', { style: 'margin:0' }, 'Mois ', h('input', { type: 'month', value: view.month, onChange: (e) => { view.month = e.target.value; view.season = ''; drawControls(); draw(); } })),
         state.config.seasons.length ? h('label', { style: 'margin:0' }, 'Saison ', h('select', { onChange: (e) => { view.season = e.target.value; draw(); } },
           h('option', { value: '' }, '—'), state.config.seasons.map((s) => h('option', { value: s.id, selected: String(s.id) === String(view.season) }, s.name)))) : null,
-        view.scope === 'progression' && !view.month && !view.season ? h('span', { class: 'hint' }, 'Mois en cours par défaut.') : null) : null,
+        ['progression', 'ranking'].includes(view.scope) && !view.month && !view.season ? h('span', { class: 'hint' }, view.scope === 'ranking' ? 'Historique complet par défaut.' : 'Mois en cours par défaut.') : null) : null,
       null);
   };
   if (view.scope === 'progression' && view.category === 'all') view.category = 'blitz';
