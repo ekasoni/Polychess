@@ -10,7 +10,7 @@ export async function rankingsPage(root) {
   const draw = async () => {
     const q = new URLSearchParams({ scope: view.scope, category: view.category });
     if (view.eligible) q.set('eligible', '1');
-    if (['competitif', 'progression'].includes(view.scope)) { if (view.season) q.set('season', view.season); else if (view.month) q.set('month', view.month); }
+    if (['competitif', 'progression', 'ranking'].includes(view.scope)) { if (view.season) q.set('season', view.season); else if (view.month) q.set('month', view.month); }
     holder.replaceChildren(h('p', { class: 'muted' }, 'Chargement du classement…'));
     let data;
     try { data = await api(`/api/rankings?${q}`); } catch (e) { holder.replaceChildren(h('div', { class: 'notice bad' }, e.message)); return; }
