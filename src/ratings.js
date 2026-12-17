@@ -174,7 +174,7 @@ export function makeRatings(ctx) {
         const points = Math.round((1000 + total.delta) * 10) / 10;
         rows.push({ playerId: pid, rating: points, points, gain, games: total.games, wins: total.wins, draws: total.draws, losses: total.losses, provisional: false });
       }
-    } else if (scope === 'progression') 
+    } else if (scope === 'progression') {
       period = periodBounds({ month, season });
       for (const pid of players.keys()) {
         const gains = [];
