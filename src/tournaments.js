@@ -58,17 +58,19 @@ export function makeTournaments(ctx) {
     const maxP = intOrNull(v.max_participants, 'nombre de participants', 2);
     const rounds = intOrNull(v.rounds, 'rondes', 1);
     if (v.format === 'swiss' && !rounds) throw badRequest('Un tournoi suisse nécessite un nombre de rondes.');
+    const rankingWeight = Number(v.ranking_weight ?? 1);
+    if (!Number.isFinite(rankingWeight) || rankingWeight < 0.5 || rankingWeight > 5) throw badRequest('Le coefficient du classement doit être compris entre 0,5 et 5.');
     const opens = toMs(v.registration_opens_at, 'ouverture des inscriptions');
     const closes = toMs(v.registration_closes_at, 'clôture des inscriptions') ?? startsAt;
     if (opens && opens > closes) throw badRequest('L’ouverture des inscriptions doit précéder leur clôture.');
     if (closes > startsAt) throw badRequest('Les inscriptions doivent se clore avant le début du tournoi.');
-    return { name, description: v.description ?? null, platform: v.platform, category: v.category, format: v.format, starts_at: startsAt, duration_minutes: duration, max_participants: maxP, min_rating: minR, max_rating: maxR, rounds: v.format === 'swiss' ? rounds : null, registration_opens_at: opens, registration_closes_at: closes, rules: v.rules ?? null, rewards: v.rewards ?? null, rated_internally: v.rated_internally === false || v.rated_internally === 0 ? 0 : 1 };
+    return { name, description: v.description ?? null, platform: v.platform, category: v.category, format: v.format, starts_at: startsAt, duration_minutes: duration, max_participants: maxP, min_rating: minR, max_rating: maxR, rounds: v.format === 'swiss' ? rounds : null, registration_opens_at: opens, registration_closes_at: closes, rules: v.rules ?? null, rewards: v.rewards ?? null, ranking_weight: rankingWeight, rated_internally: v.rated_internally === false || v.rated_internally === 0 ? 0 : 1 };
   }
 
   function create(input, actor) {
     const v = validate(input);
-    const info = db.prepare(`INSERT INTO tournaments (name, description, platform, category, format, starts_at, duration_minutes, max_participants, min_rating, max_rating, rounds, registration_opens_at, registration_closes_at, rules, rewards, rated_internally, created_by, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(v.name, v.description, v.platform, v.category, v.format, v.starts_at, v.duration_minutes, v.max_participants, v.min_rating, v.max_rating, v.rounds, v.registration_opens_at, v.registration_closes_at, v.rules, v.rewards, v.rated_internally, actor, ctx.now());
+    const info = db.prepare(`INSERT INTO tournaments (name, description, platform, category, format, starts_at, duration_minutes, max_participants, min_rating, max_rating, rounds, registration_opens_at, registration_closes_at, rules, rewards, ranking_weight, rated_internally, created_by, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(v.name, v.description, v.platform, v.category, v.format, v.starts_at, v.duration_minutes, v.max_participants, v.min_rating, v.max_rating, v.rounds, v.registration_opens_at, v.registration_closes_at, v.rules, v.rewards, v.ranking_weight, v.rated_internally, actor, ctx.now());
     const id = Number(info.lastInsertRowid);
     ctx.audit(actor, 'tournament.create', 'tournament', id, { after: v });
     return get(id);
@@ -78,8 +80,8 @@ export function makeTournaments(ctx) {
     const t = get(id);
     if (!['draft', 'published', 'registration_open'].includes(t.status)) throw conflict('Ce tournoi ne peut plus être modifié.');
     const merged = validate(patch, t);
-    db.prepare(`UPDATE tournaments SET name=?, description=?, platform=?, category=?, format=?, starts_at=?, duration_minutes=?, max_participants=?, min_rating=?, max_rating=?, rounds=?, registration_opens_at=?, registration_closes_at=?, rules=?, rewards=?, rated_internally=? WHERE id=?`)
-      .run(merged.name, merged.description, merged.platform, merged.category, merged.format, merged.starts_at, merged.duration_minutes, merged.max_participants, merged.min_rating, merged.max_rating, merged.rounds, merged.registration_opens_at, merged.registration_closes_at, merged.rules, merged.rewards, merged.rated_internally, id);
+    db.prepare(`UPDATE tournaments SET name=?, description=?, platform=?, category=?, format=?, starts_at=?, duration_minutes=?, max_participants=?, min_rating=?, max_rating=?, rounds=?, registration_opens_at=?, registration_closes_at=?, rules=?, rewards=?, ranking_weight=?, rated_internally=? WHERE id=?`)
+      .run(merged.name, merged.description, merged.platform, merged.category, merged.format, merged.starts_at, merged.duration_minutes, merged.max_participants, merged.min_rating, merged.max_rating, merged.rounds, merged.registration_opens_at, merged.registration_closes_at, merged.rules, merged.rewards, merged.ranking_weight, merged.rated_internally, id);
     ctx.audit(actor, 'tournament.update', 'tournament', id, { before: t, after: merged });
     return get(id);
   }
