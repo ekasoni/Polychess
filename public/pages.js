@@ -1,16 +1,9 @@
-import { h, api, state, run, toast, chip, demoChip, empty, segmented, fmtDate, fmtDay, elo, signed, ago, CAT, PLAT, flag, lineChart, playerId, askReason } from './lib.js';
+import { h, svg, api, state, run, toast, chip, empty, segmented, fmtDate, fmtDay, elo, signed, ago, CAT, PLAT, flag, lineChart, playerId, askReason } from './lib.js';
 
-const SCOPES = [['reference', 'Elo de référence'], ['competitif', 'Elo compétitif'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['progression', 'Progression']];
-const SCOPE_HELP = {
-  reference: 'Moyenne des Elo Chess.com et Lichess (indicateur PolyChess). Un seul compte ⇒ Elo provisoire.',
-  competitif: 'Classement officiel PolyChess : il évolue uniquement avec les parties de tournois PolyFun validées.',
-  chesscom: 'Elo déclaré sur Chess.com, tel que collecté lors de la dernière synchronisation.',
-  lichess: 'Elo déclaré sur Lichess, tel que collecté lors de la dernière synchronisation.',
-  progression: 'Gain d’Elo de référence entre le début et la fin de la période.',
-};
+const SCOPES = [['reference', 'Elo PolyChess'], ['competitif', 'Elo des tournois'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['progression', 'Gain mensuel']];
 const view = { scope: 'reference', category: 'blitz', eligible: false, month: '', season: '' };
 
-const playerLink = (id, name, demo) => h('a', { href: `#/joueur/${id}` }, name, demo ? ' ' : null, demoChip(demo));
+const playerLink = (id, name) => h('a', { href: `#/joueur/${id}` }, name);
 
 export async function rankingsPage(root) {
   const holder = h('div');
@@ -31,16 +24,16 @@ export async function rankingsPage(root) {
           h('th', { class: 'r' }, prog ? 'Gain' : 'Elo'), h('th', null, 'Statut'), showGames ? h('th', { class: 'r' }, 'Parties') : null)),
         h('tbody', null, rows.map((r) => h('tr', { class: r.rank === 1 ? 'top1' : '' },
           h('td', { class: 'rank' }, r.rank),
-          h('td', { class: 'name' }, `${flag(r.country)} `, playerLink(r.playerId, r.name, r.demo)),
+          h('td', { class: 'name' }, `${flag(r.country)} `, playerLink(r.playerId, r.name)),
           prog
             ? h('td', { class: 'elo' }, h('span', { class: r.gain >= 0 ? 'gain-pos' : 'gain-neg' }, signed(r.gain)), h('div', { class: 'small muted num', style: 'font-family:var(--sans);font-weight:400' }, `${elo(r.start)} → ${elo(r.rating)}`))
             : h('td', { class: 'elo num' }, elo(r.rating)),
           h('td', null, h('div', { class: 'row' },
-            r.provisional ? chip(view.scope === 'competitif' ? 'Provisoire' : `Provisoire · ${PLAT[r.source] ?? 'une source'}`, 'warn') : null,
-            r.stale ? chip('Donnée ancienne', 'bad') : null,
-            r.eligible ? chip('Éligible', 'ok') : chip('Non éligible'),
-            prog && !r.qualified ? chip('Moins de 30 parties', 'warn') : null)),
-          showGames ? h('td', { class: 'r num' }, r.games ?? '—') : null))))) : empty(view.scope === 'competitif' ? 'Aucune partie de tournoi validée pour le moment : le classement compétitif se remplit après le premier tournoi PolyFun terminé.' : 'Aucun joueur classé avec ces filtres.'),
+            r.provisional ? chip(view.scope === 'competitif' ? 'En début de parcours' : 'Une plateforme liée', 'warn') : null,
+            r.stale ? chip('À actualiser', 'bad') : null,
+            r.eligible ? chip('Récompenses possibles', 'ok') : chip('Profil à compléter'),
+            prog && !r.qualified ? chip('Peu de parties ce mois', 'warn') : null)),
+          showGames ? h('td', { class: 'r num' }, r.games ?? '—') : null))))) : empty(view.scope === 'competitif' ? 'Le classement apparaîtra après les premiers résultats de tournoi.' : 'Aucun joueur à afficher pour ces filtres.'),
     );
   };
   const controls = h('div', { class: 'filter-panel' });
@@ -49,13 +42,13 @@ export async function rankingsPage(root) {
     controls.replaceChildren(h('div', { class: 'filter-row' },
       segmented(SCOPES, view.scope, (v) => { view.scope = v; drawControls(); draw(); }, 'Type de classement'),
       segmented(Object.entries(CAT).filter(([k]) => view.scope !== 'progression' || k !== 'all'), view.category, (v) => { view.category = v; drawControls(); draw(); }, 'Cadence'),
-      h('label', { class: 'row', style: 'margin:0;font-weight:500' }, h('input', { type: 'checkbox', checked: view.eligible, onChange: (e) => { view.eligible = e.target.checked; draw(); } }), 'Éligibles uniquement')),
+      h('label', { class: 'row', style: 'margin:0;font-weight:500' }, h('input', { type: 'checkbox', checked: view.eligible, onChange: (e) => { view.eligible = e.target.checked; draw(); } }), 'Récompenses possibles')),
       ranges ? h('div', { class: 'filter-row' },
         h('label', { style: 'margin:0' }, 'Mois ', h('input', { type: 'month', value: view.month, onChange: (e) => { view.month = e.target.value; view.season = ''; drawControls(); draw(); } })),
         state.config.seasons.length ? h('label', { style: 'margin:0' }, 'Saison ', h('select', { onChange: (e) => { view.season = e.target.value; draw(); } },
           h('option', { value: '' }, '—'), state.config.seasons.map((s) => h('option', { value: s.id, selected: String(s.id) === String(view.season) }, s.name)))) : null,
         view.scope === 'progression' && !view.month && !view.season ? h('span', { class: 'hint' }, 'Mois en cours par défaut.') : null) : null,
-      h('p', { class: 'hint' }, SCOPE_HELP[view.scope]));
+      null);
   };
   if (view.scope === 'progression' && view.category === 'all') view.category = 'blitz';
   drawControls();
@@ -63,11 +56,11 @@ export async function rankingsPage(root) {
     h('div', { class: 'hero-copy' },
       h('div', { class: 'hero-kicker' }, 'PolyChess · Kinshasa'),
       h('h1', null, 'Le jeu réunit ', h('em', null, 'Kinshasa.')),
-      h('p', { class: 'hero-description' }, 'Suivez les classements de la communauté et retrouvez les tournois PolyFun en un seul endroit.'),
+      h('p', { class: 'hero-description' }, 'Suivez les joueurs, leur progression et les tournois de la communauté.'),
       h('div', { class: 'hero-actions' }, h('a', { class: 'btn hero-primary', href: '#/joueurs' }, 'Trouver un joueur'), h('a', { class: 'btn hero-secondary', href: '#/tournois' }, 'Voir les tournois'))),
     h('div', { class: 'hero-side' }, h('div', { class: 'hero-medal', 'aria-hidden': 'true' }, '♘'),
       h('div', null, h('span', { class: 'hero-side-kicker' }, 'Le classement PolyChess'), h('strong', { class: 'hero-side-title' }, 'Chaque partie compte.'),
-        h('p', { class: 'hero-side-copy' }, 'Elo de référence, compétitif et plateformes, avec des repères clairement séparés.'))));
+        h('p', { class: 'hero-side-copy' }, 'Les classements, les joueurs et les compétitions de Kinshasa.'))));
   root.append(hero, h('section', { class: 'ranking-section' },
     h('div', { class: 'section-heading' }, h('div', null, h('h2', null, 'Classement de la communauté'), h('p', null, 'Choisissez un repère et une cadence pour explorer les résultats.'))),
     controls, holder));
@@ -84,7 +77,7 @@ export async function playersPage(root) {
         h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials),
         h('span', { class: 'player-card-copy' }, h('strong', null, `${flag(p.country)} ${p.name}`),
           h('small', null, p.status === 'active' ? 'Membre de la communauté' : p.status === 'suspended' ? 'Profil suspendu' : 'Profil inactif'),
-          p.demo ? demoChip(true) : null),
+          null),
         h('span', { class: 'player-arrow', 'aria-hidden': 'true' }, '→'));
     }) : [empty('Aucun joueur trouvé.')]));
   };
@@ -95,6 +88,18 @@ export async function playersPage(root) {
 }
 
 const eloCell = (x) => (x ? h('span', { class: 'num' }, elo(x.rating), x.provisional ? chip('prov.', 'warn') : null) : h('span', { class: 'muted' }, 'non classé'));
+const trendIcon = () => h('span', { class: 'monthly-icon', 'aria-hidden': 'true' }, svg('svg', { viewBox: '0 0 24 24', width: '20', height: '20', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg('path', { d: 'M4 17 10 11l4 4 6-8' }), svg('path', { d: 'M14 7h6v6' })));
+function monthlyCard(category, progress) {
+  return h('article', { class: 'monthly-card' },
+    h('div', { class: 'monthly-card-head' }, trendIcon(), h('span', { class: 'monthly-label' }, CAT[category])),
+    progress
+      ? h('div', { class: `monthly-gain ${progress.gain >= 0 ? 'gain-pos' : 'gain-neg'}` }, `${signed(progress.gain)} Elo`)
+      : h('div', { class: 'monthly-gain monthly-unavailable' }, 'En cours de suivi'),
+      progress
+        ? h('div', { class: 'monthly-range num' }, `${elo(progress.start)} → ${elo(progress.end)}`)
+      : h('div', { class: 'monthly-range' }, 'Données à venir'),
+    progress ? h('div', { class: 'monthly-period' }, `Sur ${progress.days} jours`) : null);
+}
 
 export async function profilePage(root, id) {
   const p = await api(`/api/players/${encodeURIComponent(id)}`);
@@ -105,10 +110,10 @@ export async function profilePage(root, id) {
     chartBox.replaceChildren(h('p', { class: 'muted' }, 'Chargement…'));
     const hs = await api(`/api/players/${id}/history?category=${cat}&days=180`);
     chartBox.replaceChildren(lineChart([
-      { label: 'Référence', color: 'var(--ink)', width: 3, points: hs.reference.map((r) => ({ t: r.t, v: r.reference })) },
+      { label: 'Elo PolyChess', color: 'var(--ink)', width: 3, points: hs.reference.map((r) => ({ t: r.t, v: r.reference })) },
       { label: 'Chess.com', color: '#5a8f3c', width: 1.5, points: hs.reference.filter((r) => r.chesscom != null).map((r) => ({ t: r.t, v: r.chesscom })) },
       { label: 'Lichess', color: '#b4691f', width: 1.5, points: hs.reference.filter((r) => r.lichess != null).map((r) => ({ t: r.t, v: r.lichess })) },
-      { label: 'Compétitif PolyChess', color: 'var(--blue)', dash: '5 4', points: hs.competitive.map((r) => ({ t: r.t, v: r.rating })) },
+      { label: 'Tournois PolyChess', color: 'var(--blue)', dash: '5 4', points: hs.competitive.map((r) => ({ t: r.t, v: r.rating })) },
     ]));
   };
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
@@ -121,10 +126,10 @@ export async function profilePage(root, id) {
       h('h3', null, CAT[c]),
       ref.status === 'unranked' ? h('div', { class: 'big empty' }, 'Non classé') : h('div', { class: 'big' }, elo(ref.rating)),
       h('div', { class: 'row' },
-        ref.provisional ? chip(`Elo provisoire · ${PLAT[ref.source]}`) : ref.status === 'ok' ? chip('Moyenne des deux plateformes') : null,
-        ref.stale ? chip('Donnée ancienne') : null),
+        ref.provisional ? chip(`D’après ${PLAT[ref.source]}`) : ref.status === 'ok' ? chip('Moyenne des deux comptes') : null,
+        ref.stale ? chip('À actualiser') : null),
       h('div', { class: 'split' }, h('span', null, 'Chess.com ', h('b', null, elo(r.chesscom?.rating))), h('span', null, 'Lichess ', h('b', null, elo(r.lichess?.rating)))),
-      h('div', { class: 'split' }, h('span', null, 'Compétitif ', h('b', null, r.competitive ? elo(r.competitive.rating) : '—')), r.competitive?.provisional ? chip('provisoire') : null));
+      h('div', { class: 'split' }, h('span', null, 'Tournois ', h('b', null, r.competitive ? elo(r.competitive.rating) : '—')), r.competitive?.provisional ? chip('Début de parcours') : null));
   }));
 
   const stat = (v) => (v == null ? '—' : v);
@@ -132,25 +137,40 @@ export async function profilePage(root, id) {
     h('thead', null, h('tr', null, h('th', null, ''), ['bullet', 'blitz', 'rapid'].map((c) => h('th', { class: 'r' }, CAT[c])))),
     h('tbody', null, [
       ['Elo Chess.com', (r) => eloCell(r.chesscom)], ['Elo Lichess', (r) => eloCell(r.lichess)],
-      ['Elo de référence', (r) => (r.reference.rating == null ? '—' : elo(r.reference.rating))],
-      ['Elo compétitif', (r) => (r.competitive ? elo(r.competitive.rating) : '—')],
+      ['Elo PolyChess', (r) => (r.reference.rating == null ? '—' : elo(r.reference.rating))],
+      ['Elo des tournois', (r) => (r.competitive ? elo(r.competitive.rating) : '—')],
       ['Parties (Chess.com / Lichess)', (r) => `${stat(r.chesscom?.games)} / ${stat(r.lichess?.games)}`],
       ['Victoires (Chess.com)', (r) => stat(r.chesscom?.wins)], ['Défaites (Chess.com)', (r) => stat(r.chesscom?.losses)], ['Nulles (Chess.com)', (r) => stat(r.chesscom?.draws)],
-      ['Meilleur Elo de référence', (r) => (r.reference.best ? elo(r.reference.best) : '—')],
-      ['Parties de tournoi PolyFun', (r) => (r.competitive ? `${r.competitive.wins} V · ${r.competitive.losses} D · ${r.competitive.draws} N` : '—')],
+      ['Meilleur Elo PolyChess', (r) => (r.reference.best ? elo(r.reference.best) : '—')],
+      ['Résultats en tournoi', (r) => (r.competitive ? `${r.competitive.wins} V · ${r.competitive.losses} D · ${r.competitive.draws} N` : '—')],
     ].map(([label, fn]) => h('tr', null, h('td', null, label), ['bullet', 'blitz', 'rapid'].map((c) => h('td', { class: 'r' }, fn(p.ratings[c]))))))));
 
+  const initials = String(pl.name ?? '?').trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toLocaleUpperCase('fr-FR') ?? '').join('');
+  const eligibilityReasons = p.eligibility.reasons.map((reason) => {
+    if (reason.includes('Aucun compte externe')) return 'Ajoutez un compte Chess.com ou Lichess à votre profil.';
+    if (reason.includes('à confirmer pour les récompenses')) return 'Compte public importé ; confirmation nécessaire pour les récompenses.';
+    if (reason.startsWith('Profil non actif')) return 'Ce profil n’est pas actif.';
+    if (reason.includes('Anomalie d’identité')) return 'La vérification du profil est en cours.';
+    return reason;
+  });
   root.append(
-    h('div', { class: 'row between' }, h('div', null, h('h1', null, `${flag(pl.country)} ${pl.name}`), h('div', { class: 'row' },
-      demoChip(pl.demo), pl.status !== 'active' ? chip(pl.status === 'suspended' ? 'Profil suspendu' : 'Profil inactif', 'bad') : null,
-      p.eligibility.eligible ? chip('Éligible aux récompenses', 'ok') : chip('Non éligible aux récompenses'),
-      h('span', { class: 'small muted' }, `Membre depuis le ${fmtDay(pl.memberSince)} · dernière synchronisation ${ago(pl.lastSyncedAt)}`))),
-      h('div', { class: 'row' }, p.accounts.map((a) => h('a', { class: 'btn small', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, `${PLAT[a.platform]} : ${a.username} `, a.verified ? chip('vérifié', 'ok') : chip('non vérifié', 'warn'))))),
-    p.eligibility.eligible ? null : h('div', { class: 'notice warn' }, h('strong', null, 'Pourquoi non éligible ? '), p.eligibility.reasons.join(' · ')),
+    h('section', { class: 'profile-hero' },
+      h('span', { class: 'profile-avatar', 'aria-hidden': 'true' }, initials),
+      h('div', { class: 'profile-identity' },
+        h('span', { class: 'profile-kicker' }, 'Profil joueur'),
+        h('h1', null, `${flag(pl.country)} ${pl.name}`),
+        h('p', { class: 'profile-meta' }, `Membre depuis le ${fmtDay(pl.memberSince)} · mis à jour ${ago(pl.lastSyncedAt)}`),
+        h('div', { class: 'row profile-badges' }, pl.status !== 'active' ? chip(pl.status === 'suspended' ? 'Profil suspendu' : 'Profil inactif', 'bad') : null,
+          p.eligibility.eligible ? chip('Prêt pour les récompenses', 'ok') : chip('Profil à compléter', 'warn'))),
+      h('div', { class: 'profile-accounts' }, p.accounts.map((a) => h('a', { class: 'btn small', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, `${PLAT[a.platform]} · ${a.username} `, a.verified ? chip('confirmé', 'ok') : chip('pseudo importé', 'info'))))),
+    p.eligibility.eligible ? null : h('div', { class: 'notice warn' }, h('strong', null, 'À compléter pour les récompenses : '), eligibilityReasons.join(' · ')),
+    h('section', { class: 'profile-monthly' },
+      h('div', { class: 'section-heading' }, h('div', null, h('h2', null, 'Progression sur 30 jours'))),
+      h('div', { class: 'grid g3 monthly-grid' }, ['bullet', 'blitz', 'rapid'].map((c) => monthlyCard(c, p.monthlyProgress?.[c])))),
+    h('div', { class: 'profile-current-heading' }, h('h2', null, 'Classements actuels')),
     clocks,
-    h('div', { class: 'card', style: 'margin-top:1rem' }, h('h2', null, 'Progression'), tabs, chartBox),
-    h('div', { class: 'card' }, h('h2', null, 'Détail par cadence et par plateforme'), detail,
-      h('p', { class: 'hint' }, 'Lichess ne fournit pas les victoires, défaites et nulles par cadence : ces valeurs ne sont pas inventées.')),
+    h('div', { class: 'card', style: 'margin-top:1rem' }, h('h2', null, 'Évolution des notes'), tabs, chartBox),
+    h('div', { class: 'card' }, h('h2', null, 'Détail des notes'), detail),
     h('div', { class: 'grid g2' },
       h('div', { class: 'card' }, h('h2', null, 'Historique des compétitions'), p.tournaments.length ? h('table', null, h('tbody', null, p.tournaments.map((t) => h('tr', null,
         h('td', null, h('a', { href: `#/tournoi/${t.id}` }, t.name)), h('td', { class: 'small muted' }, `${PLAT[t.platform]} · ${CAT[t.category]}`),
@@ -185,12 +205,12 @@ export async function tournamentPage(root, id) {
   const reload = () => { root.replaceChildren(); tournamentPage(root, id); };
   const regBox = h('div', { class: 'card' }, h('h2', null, 'Inscription'));
   if (t.status !== 'registration_open') regBox.append(h('p', { class: 'muted' }, t.status === 'published' ? 'Les inscriptions ouvriront prochainement.' : 'Les inscriptions ne sont pas ouvertes.'));
-  else if (!state.playerToken) regBox.append(h('p', null, 'Créez votre profil et vérifiez votre compte ', PLAT[t.platform], ' pour vous inscrire. '), h('a', { class: 'btn primary', href: '#/moi' }, 'Créer mon profil'));
+  else if (!state.playerToken) regBox.append(h('p', null, 'Créez votre profil et associez votre compte ', PLAT[t.platform], ' pour vous inscrire. '), h('a', { class: 'btn primary', href: '#/moi' }, 'Créer mon profil'));
   else if (mine) regBox.append(h('p', null, 'Vous êtes ', chip(mine.polyfun_status === 'registered' ? 'inscrit sur PolyFun' : 'sur liste d’attente', 'ok'), ' ', chip(mine.external_status === 'confirmed' ? `inscrit sur ${PLAT[t.platform]}` : `à rejoindre sur ${PLAT[t.platform]}`, mine.external_status === 'confirmed' ? 'ok' : 'warn')),
-    h('p', { class: 'small muted' }, 'Ces deux états sont distincts : l’inscription PolyFun ne vous inscrit pas automatiquement sur la plateforme.'),
+    h('p', { class: 'small muted' }, `N’oubliez pas de confirmer aussi votre inscription sur ${PLAT[t.platform]}.`),
     t.external_url ? h('p', null, h('a', { class: 'btn', href: t.external_url, target: '_blank', rel: 'noopener noreferrer' }, `Rejoindre sur ${PLAT[t.platform]}`)) : null,
     h('button', { class: 'danger', onClick: async () => { if (await run(() => api(`/api/tournaments/${id}/register`, { method: 'DELETE', as: 'player' }), 'Inscription retirée.')) reload(); } }, 'Me désinscrire'));
-  else regBox.append(h('p', null, `Compte ${PLAT[t.platform]} vérifié requis. Votre Elo ${CAT[t.category]} sera lu en direct${t.min_rating || t.max_rating ? ` (limites : ${t.min_rating ?? '—'} à ${t.max_rating ?? '—'})` : ''}.`),
+  else regBox.append(h('p', null, `Reliez un compte ${PLAT[t.platform]} pour vous inscrire.${t.min_rating || t.max_rating ? ` Elo accepté : ${t.min_rating ?? '—'} à ${t.max_rating ?? '—'}.` : ''}`),
     h('button', { class: 'primary', onClick: async (e) => { e.target.disabled = true; const r = await run(() => api(`/api/tournaments/${id}/register`, { method: 'POST', as: 'player' })); if (r) { toast(r.next); reload(); } else e.target.disabled = false; } }, 'M’inscrire'));
 
   const standings = res.standings.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'sheet' }, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Joueur'), h('th', { class: 'r' }, 'Score'), h('th', { class: 'r' }, 'Perf.'))),
@@ -217,12 +237,12 @@ export async function tournamentPage(root, id) {
         t.description ? h('p', { style: 'margin-top:.75rem' }, t.description) : null,
         t.rules ? h('p', null, h('strong', null, 'Règlement : '), t.rules) : null, t.rewards ? h('p', null, h('strong', null, 'Récompenses : '), t.rewards) : null),
       regBox),
-    t.status === 'results_review' ? h('div', { class: 'notice warn' }, 'Des résultats sont en cours de vérification : l’Elo compétitif ne sera mis à jour qu’après validation.') : null,
+    t.status === 'results_review' ? h('div', { class: 'notice warn' }, 'Les résultats sont en cours de vérification. Le classement sera mis à jour ensuite.') : null,
     h('div', { class: 'card' }, h('h2', null, 'Classement du tournoi'), standings,
-      res.internalEloApplied ? h('p', { class: 'hint' }, 'Les parties confirmées ont été intégrées à l’Elo compétitif PolyChess.') : null),
+      res.internalEloApplied ? h('p', { class: 'hint' }, 'Les résultats confirmés ont été pris en compte dans le classement PolyChess.') : null),
     h('div', { class: 'card' }, h('h2', null, 'Parties'), gamesTable),
     h('div', { class: 'card' }, h('h2', null, 'Participants'), t.registrations.length ? h('div', { class: 'table-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Joueur'), h('th', { class: 'r' }, `Elo ${CAT[t.category]}`), h('th', null, 'PolyFun'), h('th', null, PLAT[t.platform]))),
-      h('tbody', null, t.registrations.map((r) => h('tr', null, h('td', null, h('a', { href: `#/joueur/${r.player_id}` }, r.name)), h('td', { class: 'r num' }, r.rating_at_registration ?? '—', r.rating_from_cache ? chip('cache', 'warn') : null),
+      h('tbody', null, t.registrations.map((r) => h('tr', null, h('td', null, h('a', { href: `#/joueur/${r.player_id}` }, r.name)), h('td', { class: 'r num' }, r.rating_at_registration ?? '—', r.rating_from_cache ? chip('Note provisoire', 'warn') : null),
         h('td', null, chip(r.polyfun_status === 'registered' ? 'Inscrit' : 'Liste d’attente', r.polyfun_status === 'registered' ? 'ok' : 'warn')),
         h('td', null, chip(r.external_status === 'confirmed' ? 'Confirmé' : r.external_status === 'absent' ? 'Absent' : 'À rejoindre', r.external_status === 'confirmed' ? 'ok' : r.external_status === 'absent' ? 'bad' : 'warn'))))))) : empty('Aucun inscrit pour le moment.')));
 }
@@ -235,21 +255,21 @@ export async function awardsPage(root) {
     month = d.month;
     box.replaceChildren(
       h('div', { class: 'row' }, h('label', { style: 'margin:0' }, 'Mois ', h('input', { type: 'month', value: d.month, onChange: (e) => { month = e.target.value; draw(); } })),
-        d.months.length ? h('span', { class: 'small muted' }, `Mois calculés : ${d.months.join(', ')}`) : null),
+        d.months.length ? h('span', { class: 'small muted' }, `Mois disponibles : ${d.months.join(', ')}`) : null),
       d.awards.length ? h('div', { class: 'grid g3', style: 'margin-top:1rem' }, d.awards.map((a) => h('div', { class: 'card award' },
         h('div', { class: 'small muted' }, `${a.label}${a.category !== 'general' ? ` · ${CAT[a.category]}` : ''}`),
         h('div', { class: 'who' }, h('a', { href: `#/joueur/${a.playerId}`, style: 'color:inherit' }, a.name)),
         h('div', { class: 'num' }, awardValue(a)),
-        h('details', null, h('summary', { class: 'small' }, 'Détail du calcul'), h('pre', { class: 'small', style: 'white-space:pre-wrap;margin:.4rem 0 0' }, JSON.stringify(a.details, null, 1)))))) : empty('Aucune récompense calculée pour ce mois. Elles sont calculées automatiquement après la fin du mois, pour les joueurs éligibles (comptes vérifiés, au moins 30 parties classées).'));
+        null))) : empty('Aucune récompense à afficher pour cette période.'));
   };
-  root.append(h('h1', null, 'Récompenses mensuelles'), h('p', { class: 'muted' }, 'Score MVP = 0,4 × (pic − départ) + 0,6 × (fin − départ), calculé par cadence à partir de l’Elo de référence. Le MVP général est la moyenne des scores normalisés.'), box);
+  root.append(h('h1', null, 'Récompenses mensuelles'), h('p', { class: 'muted' }, 'Les joueurs mis à l’honneur pour leurs résultats et leur progression.'), box);
   await draw();
 }
 function awardValue(a) {
-  if (a.award === 'mvp') return a.category === 'general' ? `Score normalisé ${a.value.toFixed(2)}` : `Score MVP ${signed(a.value)}`;
+  if (a.award === 'mvp') return a.category === 'general' ? 'Joueur du mois' : `${signed(a.value)} pts`;
   if (a.award === 'progression') return `${signed(a.value)} Elo`;
   if (a.award === 'best_player') return `Elo ${elo(a.value)}`;
   if (a.award === 'best_participant') return `${a.value} points`;
-  if (a.award === 'best_performance') return `Performance ${a.value}`;
+  if (a.award === 'best_performance') return `Résultat ${a.value}`;
   return `${a.value} victoires d’affilée`;
 }

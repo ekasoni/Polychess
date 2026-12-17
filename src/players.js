@@ -17,7 +17,7 @@ export function externalToApp(e) {
 export function makePlayers(ctx) {
   const { db } = ctx;
 
-  function createPlayer({ display_name, country = null, avatar_url = null }, { demo = false } = {}) {
+  function createPlayer({ display_name, country = null, avatar_url = null }) {
     const name = String(display_name ?? '').trim().replace(/\s+/g, ' ');
     if (name.length < 2 || name.length > 40) throw badRequest('Le nom affiché doit contenir entre 2 et 40 caractères.');
     if (country != null && !/^[A-Za-z]{2}$/.test(country)) throw badRequest('Le pays doit être un code à 2 lettres (ex. CD).');
@@ -28,8 +28,8 @@ export function makePlayers(ctx) {
     const id = newPlayerId();
     const secret = randomToken(24);
     const now = ctx.now();
-    db.prepare('INSERT INTO players (id, display_name, country, avatar_url, token_hash, is_demo, created_at) VALUES (?,?,?,?,?,?,?)')
-      .run(id, name, country ? country.toUpperCase() : null, avatar_url, sha256(secret), demo ? 1 : 0, now);
+    db.prepare('INSERT INTO players (id, display_name, country, avatar_url, token_hash, is_demo, created_at) VALUES (?,?,?,?,?,0,?)')
+      .run(id, name, country ? country.toUpperCase() : null, avatar_url, sha256(secret), now);
     ctx.audit(`joueur:${id}`, 'player.create', 'player', id, { after: { display_name: name } });
     // Le jeton n'est montré qu'une fois ; seul son hachage est conservé.
     return { id, token: `${id}.${secret}`, display_name: name };
@@ -79,6 +79,8 @@ export function makePlayers(ctx) {
     for (const t of twin) {
       ctx.anomaly('shared_account_claim', playerId, 'external_account', { platform, username: profile.username, otherPlayer: t.player_id });
     }
+    ctx.sync.enqueue('sync_account', { playerId, accountId, platform, dedupe: true });
+    ctx.sync.enqueue('sync_games', { playerId, accountId, platform, dedupe: true });
     const where = platform === 'chesscom' ? 'le champ « Lieu » (Location) de votre profil Chess.com' : 'la biographie de votre profil Lichess';
     return { accountId, platform, username: profile.username, status: 'pending', verification_code: code, instructions: `Ajoutez le code ${code} dans ${where}, enregistrez, puis lancez la vérification. Vous pourrez retirer le code ensuite.` };
   }

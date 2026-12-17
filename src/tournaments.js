@@ -167,9 +167,9 @@ export function makeTournaments(ctx) {
     if (t.registration_closes_at && now > t.registration_closes_at) throw conflict('Les inscriptions sont closes.');
     const p = db.prepare('SELECT id, status, display_name FROM players WHERE id = ?').get(playerId);
     if (!p) throw notFound('Joueur introuvable.');
-    if (p.status !== 'active') throw forbidden('Profil non actif : inscription impossible.');
+    if (p.status !== 'active') throw forbidden('Ce profil ne peut pas s’inscrire pour le moment.');
     const acc = db.prepare("SELECT * FROM external_accounts WHERE player_id = ? AND platform = ? AND status = 'verified'").get(playerId, t.platform);
-    if (!acc) throw new AppError(422, 'compte_non_verifie', `Associez et vérifiez votre compte ${PLATFORM_LABEL[t.platform]} avant de vous inscrire.`);
+    if (!acc) throw new AppError(422, 'compte_non_confirme', `Le pseudo est importé. Confirmez que le compte ${PLATFORM_LABEL[t.platform]} vous appartient pour vous inscrire au tournoi.`);
     const existing = db.prepare('SELECT * FROM registrations WHERE tournament_id = ? AND player_id = ?').get(id, playerId);
     if (existing && ['registered', 'waitlist'].includes(existing.polyfun_status)) throw conflict('Vous êtes déjà inscrit.');
 
@@ -212,24 +212,28 @@ export function makeTournaments(ctx) {
   }
 
   // ------------------------------------------------------------------ lecture
-  function list({ status } = {}) {
+  function list({ status, includeDemo = false } = {}) {
+    const statusClause = status ? 'WHERE t.status = ?' : "WHERE t.status != 'draft'";
+    const demoClause = includeDemo ? '' : " AND COALESCE(t.created_by, '') != 'démo'";
     const rows = db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id AND r.polyfun_status = 'registered') AS registered,
         (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id AND r.polyfun_status = 'waitlist') AS waitlisted
-        FROM tournaments t ${status ? 'WHERE t.status = ?' : "WHERE t.status != 'draft'"} ORDER BY t.starts_at DESC`).all(...(status ? [status] : []));
+        FROM tournaments t ${statusClause}${demoClause} ORDER BY t.starts_at DESC`).all(...(status ? [status] : []));
     return rows.map(present);
   }
   const present = (t) => ({ ...t, status_label: STATUS_LABEL[t.status], platform_label: PLATFORM_LABEL[t.platform] });
 
-  function detail(id, { includeDraft = false } = {}) {
+  function detail(id, { includeDraft = false, includeDemo = false } = {}) {
     const t = get(id);
+    if (t.created_by === 'démo' && !includeDemo) throw notFound('Tournoi introuvable.');
     if (t.status === 'draft' && !includeDraft) throw notFound('Tournoi introuvable.');
     const regs = db.prepare(`SELECT r.player_id, p.display_name AS name, r.polyfun_status, r.external_status, r.rating_at_registration, r.rating_collected_at, r.rating_from_cache, r.username
       FROM registrations r JOIN players p ON p.id = r.player_id WHERE r.tournament_id = ? AND r.polyfun_status IN ('registered','waitlist') ORDER BY r.rating_at_registration DESC`).all(id);
     return { ...present(t), registrations: regs, registered: regs.filter((r) => r.polyfun_status === 'registered').length };
   }
 
-  function results(id) {
+  function results(id, { includeDemo = false } = {}) {
     const t = get(id);
+    if (t.created_by === 'démo' && !includeDemo) throw notFound('Tournoi introuvable.');
     const standings = db.prepare('SELECT s.*, p.display_name AS name FROM tournament_standings s LEFT JOIN players p ON p.id = s.player_id WHERE s.tournament_id = ? ORDER BY COALESCE(s.rank, 9999), s.score DESC').all(id);
     const games = db.prepare('SELECT id, round, white_username, black_username, white_player_id, black_player_id, result, status, note, source, played_at, external_game_id, platform FROM tournament_games WHERE tournament_id = ? ORDER BY COALESCE(played_at, collected_at), id').all(id);
     const counts = {};

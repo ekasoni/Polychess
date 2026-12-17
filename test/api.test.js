@@ -49,11 +49,24 @@ test('API de bout en bout : profil, comptes, classement, tournoi, permissions', 
     assert.equal(manual.body.queued.sync_games.length, 1);
     assert.equal((await call('POST', `/api/sync/${id}`, { token: tok })).status, 429);
 
+    const now = ctx.now();
+    const baselineAt = now - 30 * 24 * 60 * 60 * 1000;
+    ctx.db.prepare('INSERT INTO rating_snapshots (player_id, category, ref_rating, source, provisional, chesscom_rating, lichess_rating, total_games, captured_at) VALUES (?,?,?,?,?,?,?,?,?)')
+      .run(id, 'blitz', 1700.6, 'lichess', 1, null, 1700.6, 100, baselineAt);
     const prof = await call('GET', `/api/players/${id}`);
     assert.equal(prof.body.ratings.blitz.reference.rating, 1800);
     assert.equal(prof.body.ratings.blitz.reference.provisional, true);
+    assert.equal(prof.body.monthlyProgress.blitz.start, 1701);
+    assert.equal(prof.body.monthlyProgress.blitz.end, 1800);
+    assert.equal(prof.body.monthlyProgress.blitz.gain, 99);
+    assert.equal(prof.body.monthlyProgress.blitz.gain, prof.body.monthlyProgress.blitz.end - prof.body.monthlyProgress.blitz.start);
+    assert.equal(prof.body.monthlyProgress.blitz.source, 'lichess');
+    assert.equal(prof.body.monthlyProgress.bullet, null);
     assert.equal(JSON.stringify(prof.body).includes('token'), false); // aucune fuite de secret
     assert.equal(JSON.stringify(prof.body).includes(link.body.verification_code), false);
+
+    ctx.db.prepare('UPDATE rating_snapshots SET source = ? WHERE player_id = ? AND category = ? AND captured_at = ?').run('both', id, 'blitz', baselineAt);
+    assert.equal((await call('GET', `/api/players/${id}`)).body.monthlyProgress.blitz, null);
 
     const rk = await call('GET', '/api/rankings?scope=reference&category=blitz');
     assert.equal(rk.body.rows[0].name, 'Josh');
@@ -89,5 +102,34 @@ test('API de bout en bout : profil, comptes, classement, tournoi, permissions', 
     assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
     assert.equal((await call('GET', '/..%2Fpackage.json')).status, 404);
     assert.equal((await call('GET', '/api/inconnue')).status, 404);
+  } finally { await close(); }
+});
+
+test('Import public au pseudo sans preuve : notes et parties accessibles', async () => {
+  const { ctx, fake, call, close } = await boot();
+  try {
+    const created = await call('POST', '/api/players', { body: { display_name: 'Lina' } });
+    const id = created.body.id;
+    fake.state.lichess.users.lina = { uid: 'lichess-lina', username: 'lina', ratings: { blitz: rt(1765) }, proof: '' };
+    fake.state.lichess.recentGames = { lina: [{ externalId: 'public-game-1', category: 'blitz', white: 'lina', black: 'opponent', result: '1-0', rated: true, playedAt: ctx.now(), url: 'https://lichess.org/public-game-1' }] };
+
+    const linked = await call('POST', `/api/players/${id}/accounts`, { token: created.body.token, body: { platform: 'lichess', username: 'lina' } });
+    assert.equal(linked.status, 201);
+    assert.equal(linked.body.status, 'pending');
+    const queuedTypes = ctx.db.prepare('SELECT type FROM sync_jobs WHERE account_id = ?').all(linked.body.accountId).map((job) => job.type);
+    assert.deepEqual(new Set(queuedTypes), new Set(['sync_account', 'sync_games']));
+
+    await ctx.sync.drain();
+    const profile = await call('GET', `/api/players/${id}`);
+    assert.equal(profile.body.ratings.blitz.lichess.rating, 1765);
+    assert.equal(profile.body.accounts[0].status, 'pending');
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS c FROM external_games WHERE platform = ? AND external_game_id = ?').get('lichess', 'public-game-1').c, 1);
+    const me = await call('GET', '/api/me', { token: created.body.token });
+    assert.ok(me.body.accounts[0].games_synced_at);
+
+    const manual = await call('POST', `/api/sync/${id}`, { token: created.body.token });
+    assert.equal(manual.status, 202);
+    assert.equal(manual.body.queued.sync_account.length, 1);
+    assert.equal(manual.body.queued.sync_games.length, 1);
   } finally { await close(); }
 });

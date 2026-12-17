@@ -118,10 +118,10 @@ export function makeAwards(ctx) {
 
   function list(ym = monthOf(ctx.now())) {
     if (!monthRange(ym)) throw badRequest('Mois invalide (AAAA-MM).');
-    const rows = db.prepare('SELECT a.*, p.display_name AS name FROM monthly_awards a JOIN players p ON p.id = a.player_id WHERE a.month = ? ORDER BY a.award, a.category').all(ym);
+    const rows = db.prepare('SELECT a.*, p.display_name AS name FROM monthly_awards a JOIN players p ON p.id = a.player_id WHERE a.month = ? AND p.is_demo = 0 ORDER BY a.award, a.category').all(ym);
     return { month: ym, awards: rows.map((r) => ({ award: r.award, label: AWARD_LABEL[r.award], category: r.category, playerId: r.player_id, name: r.name, value: r.value, details: parseJson(r.details, {}) })) };
   }
-  const months = () => db.prepare('SELECT DISTINCT month FROM monthly_awards ORDER BY month DESC').all().map((r) => r.month);
+  const months = () => db.prepare('SELECT DISTINCT a.month FROM monthly_awards a JOIN players p ON p.id = a.player_id WHERE p.is_demo = 0 ORDER BY a.month DESC').all().map((r) => r.month);
 
   return { computeMonth, ensurePreviousMonth, list, months };
 }

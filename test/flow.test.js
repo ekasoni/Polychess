@@ -206,9 +206,9 @@ test('inscription : critères d’Elo, deux statuts distincts, liste d’attente
   await assert.rejects(ctx.tournaments.register(t.id, A.id), /déjà inscrit/);
   ctx.tournaments.withdraw(t.id, A.id);
   assert.equal(app.db.prepare('SELECT polyfun_status s FROM registrations WHERE player_id = ?').get(C.id).s, 'registered'); // promotion
-  // compte non vérifié : refusé
+  // Le pseudo peut être importé, mais le compte doit être confirmé pour l’inscription.
   const E = ctx.players.createPlayer({ display_name: 'Eve' });
-  await assert.rejects(ctx.tournaments.register(t.id, E.id), /vérifiez votre compte/);
+  await assert.rejects(ctx.tournaments.register(t.id, E.id), /Confirmez que le compte/);
 });
 
 test('cycle complet Lichess : collecte, doublons, validation automatique, Elo interne exact', async () => {

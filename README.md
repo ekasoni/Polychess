@@ -14,15 +14,6 @@ Au premier démarrage, un jeton administrateur est généré, affiché une seule
 
 Une base vide n'affiche aucun joueur. Rien n'est inventé.
 
-### Voir l'application avec des données de démonstration
-
-```bash
-npm run seed:demo         # crée data/demo.db (14 joueurs « (démo) », 75 jours d'historique, 5 tournois)
-DB_PATH=data/demo.db DEMO_MODE=1 ADMIN_TOKEN=demo npm start
-```
-
-Les joueurs de démonstration portent le mot « démo » partout, et une bannière le rappelle. Utilisez toujours une base séparée : ne mélangez jamais ces données avec les vraies.
-
 ### Tests
 
 ```bash
@@ -53,9 +44,9 @@ Une partie non vérifiable ne modifie jamais l'Elo compétitif.
 - **Compétitif PolyChess** : ne change que par les parties **confirmées** de tournois PolyFun **terminés**. K = 40 avant 30 parties internes, 20 ensuite (configurable). Le classement est reconstruit depuis zéro à partir des parties, donc une correction se répercute exactement.
 - **Progression** et **MVP** : `S = 0,4 × (pic − départ) + 0,6 × (fin − départ)` sur l'Elo de référence, par cadence. Exemple de la spécification : 1800 / 2000 / 1920 donne 152 (couvert par un test). Le MVP général est la moyenne des scores normalisés (z-scores). Éligibilité : comptes vérifiés, au moins 30 parties classées, aucune sanction.
 
-## Comptes externes et vérification
+## Comptes externes et import
 
-Saisir un pseudonyme ne prouve rien. Le joueur reçoit un code `POLYCHESS-XXXXXXXX` à placer dans le champ « localisation » de Chess.com ou dans la bio Lichess ; PolyChess le lit sur le profil public puis marque le compte « vérifié ». Aucun mot de passe n'est jamais demandé. Un compte vérifié ne peut appartenir qu'à un seul joueur.
+Dès qu’un joueur saisit son pseudo Chess.com ou Lichess, PolyChess importe ses notes et ses parties publiques. La confirmation de propriété n’est pas nécessaire pour consulter ces données. Un compte non confirmé reste exclu des récompenses officielles et des inscriptions qui exigent une preuve de propriété.
 
 Les anomalies (compte partagé, pseudonyme modifié, saut d'Elo de 300 points ou plus, résultats contradictoires) créent une entrée à vérifier dans l'administration. Elles ne sont jamais présentées comme une accusation de triche.
 
@@ -73,7 +64,6 @@ Onglet « Admin », avec le jeton : supervision (état des API, tâches, erreurs
 | `USER_AGENT` | Identification auprès des API (URL du site ou contact recommandé) | `PolyChess/1.1 (…)` |
 | `LICHESS_TOKEN` | Jeton Lichess (création d'Arena) | aucun |
 | `DISCORD_WEBHOOK_URL` | Alertes Discord | aucun |
-| `DEMO_MODE` | Affiche la bannière de démonstration | désactivé |
 | `DISABLE_SCHEDULER` | Désactive les synchronisations automatiques | désactivé |
 | `MVP_MIN_GAMES` | Seuil de parties classées | 30 |
 
@@ -87,7 +77,7 @@ Autres réglages, tous en variables d'environnement (voir `src/config.js`) : `SY
 3. Définissez un `ADMIN_TOKEN` long et aléatoire en production.
 4. Démarrez l'application avec `npm start`, puis ouvrez `Administration → Supervision`.
 5. Cliquez sur **Tester les connexions réelles**. Le diagnostic vérifie en direct l'accès à Chess.com et Lichess depuis le serveur qui héberge PolyChess.
-6. Les joueurs créent leur profil, associent leur pseudonyme Chess.com et/ou Lichess, puis prouvent qu'ils en sont propriétaires en ajoutant le code temporaire indiqué dans leur profil public.
+6. Les joueurs créent leur profil et associent leur pseudo Chess.com et/ou Lichess. L’import public démarre automatiquement ; la confirmation de propriété reste nécessaire pour les récompenses officielles et certains tournois.
 
 Aucun mot de passe Chess.com ou Lichess n'est demandé. Le rattachement repose sur les profils publics et les API officielles. Chess.com PubAPI est en lecture seule : PolyChess ne peut donc pas créer un tournoi Chess.com. Pour créer automatiquement une Arena Lichess, configurez `LICHESS_TOKEN` avec un jeton autorisant `tournament:write`.
 
@@ -107,7 +97,6 @@ src/
   tournaments.js  cycle de vie, inscriptions, résultats, validation
   awards.js       MVP et distinctions
 public/           interface en JavaScript natif (aucune étape de compilation)
-scripts/          données de démonstration
 test/             tests unitaires, d'intégration et HTTP
 ```
 

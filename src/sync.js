@@ -162,7 +162,7 @@ export function makeSync(ctx) {
   }
 
   async function syncGames(accountId, { jobId = null } = {}) {
-    const acc = db.prepare("SELECT * FROM external_accounts WHERE id = ? AND status = 'verified'").get(accountId);
+    const acc = db.prepare("SELECT * FROM external_accounts WHERE id = ? AND status IN ('pending','verified')").get(accountId);
     if (!acc) return { skipped: true };
     const conn = ctx.connectors[acc.platform];
     const syncAt = ctx.now();
@@ -207,10 +207,10 @@ export function makeSync(ctx) {
   function schedule() {
     const now = ctx.now();
     const due = db.prepare(`SELECT a.id, a.player_id, a.platform FROM external_accounts a JOIN players p ON p.id = a.player_id
-      WHERE a.status = 'verified' AND p.status = 'active' AND (a.last_checked_at IS NULL OR a.last_checked_at <= ?)`).all(now - config.sync.accountEveryMs);
+      WHERE a.status IN ('pending','verified') AND p.status = 'active' AND (a.last_checked_at IS NULL OR a.last_checked_at <= ?)`).all(now - config.sync.accountEveryMs);
     for (const a of due) enqueue('sync_account', { playerId: a.player_id, accountId: a.id, platform: a.platform, dedupe: true });
     const gamesDue = db.prepare(`SELECT a.id, a.player_id, a.platform FROM external_accounts a JOIN players p ON p.id = a.player_id
-      WHERE a.status = 'verified' AND p.status = 'active'
+      WHERE a.status IN ('pending','verified') AND p.status = 'active'
         AND COALESCE((SELECT MAX(j.created_at) FROM sync_jobs j WHERE j.type = 'sync_games' AND j.account_id = a.id), 0) <= ?`).all(now - config.sync.gamesEveryMs);
     for (const a of gamesDue) enqueue('sync_games', { playerId: a.player_id, accountId: a.id, platform: a.platform, dedupe: true });
     ctx.tournaments.tick();

@@ -21,14 +21,19 @@ export async function adminPage(root) {
 function login(root) {
   const input = h('input', { id: 'at', type: 'password', autocomplete: 'off' });
   root.append(h('h1', null, 'Administration'), h('form', { class: 'card', style: 'max-width:480px', onSubmit: (e) => { e.preventDefault(); setAdminToken(input.value.trim()); root.replaceChildren(); adminPage(root); } },
-    h('div', { class: 'field' }, h('label', { for: 'at' }, 'Jeton administrateur'), input, h('p', { class: 'hint' }, 'Défini par la variable ADMIN_TOKEN, ou affiché au premier démarrage et enregistré dans data/admin-token.txt.')),
+    h('div', { class: 'field' }, h('label', { for: 'at' }, 'Code administrateur'), input, h('p', { class: 'hint' }, 'Saisissez le code fourni par l’administrateur.')),
     h('button', { class: 'primary', type: 'submit' }, 'Se connecter')));
 }
 
 const table = (head, rows, empt = 'Aucune donnée.') => (rows.length ? h('div', { class: 'table-wrap' }, h('table', null, h('thead', null, h('tr', null, head.map((c) => h('th', null, c)))), h('tbody', null, rows))) : empty(empt));
 const L_GAME = { confirmed: 'Confirmé', pending: 'En attente', contested: 'Contesté', void: 'Annulé', ignored: 'Hors PolyFun' };
-const L_ACC = { pending: 'À vérifier', verified: 'Vérifié', revoked: 'Révoqué', closed: 'Fermé', not_found: 'Introuvable' };
-const L_JOB = { queued: 'En file', running: 'En cours', done: 'Terminée', failed: 'Échec', dead: 'Abandonnée' };
+const L_ACC = { pending: 'Pseudo importé', verified: 'Confirmé', revoked: 'Dissocié', closed: 'Compte fermé', not_found: 'Introuvable' };
+const L_JOB = { queued: 'En attente', running: 'En cours', done: 'Terminée', failed: 'À relancer', dead: 'À examiner' };
+const L_TASK = { sync_account: 'Profil et notes', sync_games: 'Parties', collect_tournament: 'Résultats du tournoi' };
+const L_ANOMALY = { account_not_found: 'Compte introuvable', identity_mismatch: 'Identité du compte à vérifier', account_closed: 'Compte fermé', rating_jump: 'Variation de note inhabituelle', shared_account_claim: 'Compte associé à plusieurs profils', result_conflict: 'Résultat contradictoire' };
+const L_STATUS = { open: 'À examiner', reviewed: 'Examinée', dismissed: 'Écartée' };
+const L_ACTION = { 'job.retry': 'Relance d’un import', 'anomaly.review': 'Examen d’un signalement', 'ratings.rebuild': 'Recalcul du classement', 'season.create': 'Création d’une saison', 'awards.compute': 'Calcul des récompenses', 'tournament.create': 'Création d’un tournoi', 'tournament.update': 'Modification d’un tournoi', 'tournament.transition': 'Changement de statut d’un tournoi', 'tournament.associate_external': 'Association du tournoi externe', 'tournament.create_external': 'Création du tournoi sur la plateforme', 'tournament.register': 'Inscription au tournoi', 'tournament.withdraw': 'Désinscription du tournoi', 'game.resolve': 'Décision sur une partie', 'game.contest': 'Contestation d’une partie', 'tournament.import_games': 'Import de parties', 'account.rename': 'Changement de pseudonyme', 'player.create': 'Création d’un profil', 'account.link': 'Association d’un compte', 'account.verify': 'Confirmation d’un compte', 'account.revoke': 'Dissociation d’un compte', 'player.status': 'Modification du profil', 'account.claim_cancelled': 'Annulation d’une association' };
+const L_ENTITY = { sync_job: 'import', anomaly: 'signalement', internal_ratings: 'classement PolyChess', monthly_awards: 'récompenses mensuelles', season: 'saison', tournament_game: 'partie', tournament: 'tournoi', external_account: 'compte', player: 'profil' };
 const jobKind = (s) => ({ done: 'ok', queued: 'info', running: 'info', dead: 'bad', failed: 'bad' }[s] ?? '');
 
 const SECTIONS = {
@@ -36,28 +41,27 @@ const SECTIONS = {
     const [ov, st, jobs, logs] = await Promise.all([A('/api/admin/overview'), A('/api/admin/sync-status'), A('/api/admin/jobs'), A('/api/admin/logs')]);
     const stat = (label, v, kind) => h('div', { class: 'card' }, h('div', { class: 'small muted' }, label), h('div', { style: 'font-family:var(--serif);font-size:2rem;font-weight:700' }, v), kind ? chip(kind[0], kind[1]) : null);
     return h('div', null,
-      h('div', { class: 'grid g3' }, stat('Joueurs actifs', `${ov.activePlayers} / ${ov.players}`), stat('Comptes vérifiés', ov.verifiedAccounts), stat('Comptes à vérifier', ov.pendingAccounts),
-        stat('Tâches en attente', ov.queuedJobs), stat('Tâches abandonnées', ov.deadJobs, ov.deadJobs ? ['À examiner', 'bad'] : null), stat('Anomalies ouvertes', ov.openAnomalies, ov.openAnomalies ? ['À vérifier', 'warn'] : null),
+      h('div', { class: 'grid g3' }, stat('Joueurs actifs', `${ov.activePlayers} / ${ov.players}`), stat('Comptes confirmés', ov.verifiedAccounts), stat('Pseudos importés', ov.pendingAccounts),
+        stat('Imports en attente', ov.queuedJobs), stat('Imports à relancer', ov.deadJobs, ov.deadJobs ? ['À examiner', 'bad'] : null), stat('Signalements à examiner', ov.openAnomalies, ov.openAnomalies ? ['À vérifier', 'warn'] : null),
         stat('Parties à valider', ov.gamesToReview, ov.gamesToReview ? ['Action requise', 'warn'] : null)),
-      h('div', { class: 'card' }, h('div', { class: 'row between' }, h('h2', null, 'État des API'), h('button', { class: 'primary small', onClick: async (e) => {
-        const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Test en cours…';
+      h('div', { class: 'card' }, h('div', { class: 'row between' }, h('h2', null, 'État des plateformes'), h('button', { class: 'primary small', onClick: async (e) => {
+        const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Vérification en cours…';
         const panel = body.querySelector('[data-live-check]');
-        if (panel) panel.textContent = 'Interrogation des API officielles…';
+        if (panel) panel.textContent = 'Vérification des connexions…';
         try {
           const result = await A('/api/admin/integrations/check', { method: 'POST' });
-          if (panel) panel.replaceChildren(...['chesscom', 'lichess'].map((p) => { const c = result.checks[p]; return h('p', { class: 'small' }, h('strong', null, PLAT[p]), ' ', c.ok ? chip(`Connectée · ${c.latencyMs} ms`, 'ok') : chip('Échec du test', 'bad'), c.ok ? ` — profil public ${c.username} accessible` : ` — ${c.error}`); }));
+          if (panel) panel.replaceChildren(...['chesscom', 'lichess'].map((p) => { const c = result.checks[p]; return h('p', { class: 'small' }, h('strong', null, PLAT[p]), ' ', c.ok ? chip('Disponible', 'ok') : chip('Indisponible', 'bad')); }));
         } catch (err) { if (panel) panel.textContent = err.message; }
-        finally { btn.disabled = false; btn.textContent = 'Tester les connexions réelles'; }
-      } }, 'Tester les connexions réelles')),
-        h('p', { class: 'hint' }, 'Ce test interroge les API officielles en direct avec des profils publics de référence. Il ne se contente pas de vérifier les statistiques historiques de synchronisation.'),
-        h('div', { 'data-live-check': true, class: 'stack small muted' }, 'Aucun test en direct effectué pendant cette session.'),
-        table(['Plateforme', 'Dernière réussite', 'Durée moyenne', 'Erreurs 24 h', 'Création de tournoi'],
-        ['chesscom', 'lichess'].map((p) => h('tr', null, h('td', null, PLAT[p]), h('td', null, ago(st.lastSuccess.find((x) => x.platform === p)?.t)), h('td', null, st.averageDurationMs.find((x) => x.platform === p) ? `${st.averageDurationMs.find((x) => x.platform === p).ms} ms` : '—'),
-          h('td', null, st.errors24h.find((x) => x.platform === p)?.c ?? 0), h('td', null, st.capabilities[p].createTournament ? chip('Automatique', 'ok') : chip('Manuelle (API en lecture seule ou jeton absent)', 'warn')))))),
-      h('div', { class: 'card' }, h('h2', null, 'Tâches de synchronisation'), table(['#', 'Type', 'Plateforme', 'Statut', 'Essais', 'Prochaine exécution', 'Erreur', ''], jobs.slice(0, 40).map((j) => h('tr', null,
-        h('td', null, j.id), h('td', null, j.type), h('td', null, PLAT[j.platform] ?? '—'), h('td', null, chip(L_JOB[j.status] ?? j.status, jobKind(j.status))), h('td', null, j.attempts), h('td', null, j.status === 'queued' ? fmtDate(j.run_after) : '—'), h('td', { class: 'small' }, j.last_error ?? ''),
+        finally { btn.disabled = false; btn.textContent = 'Vérifier les plateformes'; }
+      } }, 'Vérifier les plateformes')),
+        h('div', { 'data-live-check': true, class: 'stack small muted' }, 'Aucune vérification effectuée.'),
+        table(['Plateforme', 'Dernière mise à jour', 'Tournois'],
+        ['chesscom', 'lichess'].map((p) => h('tr', null, h('td', null, PLAT[p]), h('td', null, ago(st.lastSuccess.find((x) => x.platform === p)?.t)),
+          h('td', null, st.capabilities[p].createTournament ? chip('Création disponible', 'ok') : chip('À créer sur la plateforme', 'warn')))))),
+      h('div', { class: 'card' }, h('h2', null, 'Imports récents'), table(['Type', 'Plateforme', 'État', ''], jobs.slice(0, 40).map((j) => h('tr', null,
+        h('td', null, L_TASK[j.type] ?? 'Import'), h('td', null, PLAT[j.platform] ?? '—'), h('td', null, chip(L_JOB[j.status] ?? 'En cours', jobKind(j.status))),
         h('td', null, ['dead', 'failed'].includes(j.status) ? h('button', { class: 'small', onClick: async () => { if (await run(() => A(`/api/admin/jobs/${j.id}/retry`, { method: 'POST' }), 'Tâche relancée.')) refresh(); } }, 'Relancer') : null))))),
-      h('div', { class: 'card' }, h('h2', null, 'Journal technique'), table(['Date', 'Niveau', 'Plateforme', 'Message', 'Durée'], logs.slice(0, 40).map((l) => h('tr', null, h('td', { class: 'small' }, fmtDate(l.created_at)), h('td', null, chip(l.level, l.level === 'error' ? 'bad' : l.level === 'warn' ? 'warn' : '')), h('td', null, PLAT[l.platform] ?? '—'), h('td', { class: 'small' }, l.message), h('td', { class: 'small' }, l.duration_ms != null ? `${l.duration_ms} ms` : ''))), 'Aucun événement.')));
+      h('div', { class: 'card' }, h('h2', null, 'Activité récente'), table(['Date', 'Plateforme', 'État'], logs.slice(0, 40).map((l) => h('tr', null, h('td', { class: 'small' }, fmtDate(l.created_at)), h('td', null, PLAT[l.platform] ?? '—'), h('td', null, chip(l.level === 'error' ? 'À examiner' : l.level === 'warn' ? 'En attente' : 'Terminé', l.level === 'error' ? 'bad' : l.level === 'warn' ? 'warn' : '')))), 'Aucune activité.')));
   },
 
   async tournois(refresh) {
@@ -76,13 +80,12 @@ const SECTIONS = {
         field('max', 'Participants max.', { type: 'number', min: 2 }), field('min', 'Elo minimum', { type: 'number', min: 0 }), field('maxr', 'Elo maximum', { type: 'number', min: 0 }),
         field('rounds', 'Rondes (Suisse)', { type: 'number', min: 1 }), field('opens', 'Ouverture des inscriptions', { type: 'datetime-local' }), field('closes', 'Clôture (défaut : début)', { type: 'datetime-local' })),
       field('description', 'Description', { tag: 'textarea' }), field('rules', 'Règlement', { tag: 'textarea' }), field('rewards', 'Récompenses', { tag: 'textarea' }),
-      h('p', { class: 'hint' }, 'Chess.com : l’API publique est en lecture seule, le tournoi doit être créé sur Chess.com puis associé ici. Lichess Arena : création automatique si un jeton LICHESS_TOKEN est configuré.'),
       h('button', { class: 'primary', type: 'submit' }, 'Créer le brouillon'));
 
     const NEXT = { draft: [['published', 'Publier']], published: [['registration_open', 'Ouvrir les inscriptions']], registration_open: [['registration_closed', 'Clore les inscriptions']], registration_closed: [['in_progress', 'Démarrer']], in_progress: [['awaiting_results', 'Terminer / attendre les résultats']], awaiting_results: [], results_review: [] };
     const row = (t) => h('div', { class: 'card' },
       h('div', { class: 'row between' }, h('h3', { style: 'margin:0' }, h('a', { href: `#/tournoi/${t.id}` }, t.name)), chip(state.config.statusLabels[t.status], t.status === 'cancelled' ? 'bad' : '')),
-      h('p', { class: 'small muted' }, `${PLAT[t.platform]} · ${CAT[t.category]} · ${t.format === 'swiss' ? 'Suisse' : 'Arena'} · ${fmtDate(t.starts_at)} · ${t.registered ?? 0} inscrits · Externe : ${t.external_id ?? 'non associé'}${t.external_state ? ` (${t.external_state})` : ''}`),
+      h('p', { class: 'small muted' }, `${PLAT[t.platform]} · ${CAT[t.category]} · ${t.format === 'swiss' ? 'Suisse' : 'Arena'} · ${fmtDate(t.starts_at)} · ${t.registered ?? 0} inscrits · ${t.external_id ? 'Tournoi associé' : 'Tournoi à associer'}`),
       h('div', { class: 'row' },
         (NEXT[t.status] ?? []).map(([to, label]) => h('button', { class: 'primary small', onClick: async () => { if (await run(() => A(`/api/tournaments/${t.id}/transition`, { method: 'POST', body: { to } }), `${label} : fait.`)) refresh(); } }, label)),
         !['completed', 'cancelled'].includes(t.status) ? h('button', { class: 'small', onClick: async () => {
@@ -109,13 +112,13 @@ const SECTIONS = {
         table(['Partie', 'Blancs', 'Noirs', 'Résultat', 'Statut', 'Note', 'Décision'], todo.map((g) => h('tr', null, h('td', { class: 'small' }, g.external_game_id), h('td', null, g.white_username), h('td', null, g.black_username), h('td', null, g.result), h('td', null, chip(L_GAME[g.status] ?? g.status, g.status === 'contested' ? 'bad' : 'warn')), h('td', { class: 'small' }, g.note ?? ''),
           h('td', null, h('div', { class: 'row' }, ...[['confirmed', 'Confirmer'], ['void', 'Annuler'], ['result', 'Corriger']].map(([k, l]) => h('button', { class: 'small', onClick: async () => decide(g, k, refresh) }, l)))))), 'Plus aucune partie à valider.')));
     }
-    return h('div', null, h('p', { class: 'muted' }, 'Une partie non vérifiable n’est jamais utilisée pour l’Elo interne. Chaque décision exige un motif et est inscrite au journal d’audit avec les valeurs avant/après.'), blocks.length ? blocks : empty('Aucun résultat à valider.'));
+    return h('div', null, blocks.length ? blocks : empty('Aucun résultat à valider.'));
   },
 
   async anomalies(refresh) {
     const list = await A('/api/admin/anomalies');
-    return h('div', null, h('p', { class: 'muted' }, 'Une anomalie déclenche une vérification : ce n’est jamais une accusation de triche.'), table(['Date', 'Type', 'Joueur', 'Détails', 'Statut', ''], list.map((a) => h('tr', null, h('td', { class: 'small' }, fmtDate(a.created_at)), h('td', null, a.kind), h('td', null, a.player_id ? h('a', { href: `#/joueur/${a.player_id}` }, a.player_name) : '—'), h('td', { class: 'small' }, JSON.stringify(a.details)),
-      h('td', null, chip(a.status, a.status === 'open' ? 'warn' : '')), h('td', null, a.status === 'open' ? h('div', { class: 'row' }, ...[['reviewed', 'Examinée'], ['dismissed', 'Écartée']].map(([s, l]) => h('button', { class: 'small', onClick: async () => { const note = await askReason(`Anomalie : ${l.toLowerCase()}`, { label: 'Note de vérification' }); if (note && await run(() => A(`/api/admin/anomalies/${a.id}`, { method: 'POST', body: { status: s, note } }), 'Enregistré.')) refresh(); } }, l))) : a.review_note ?? ''))), 'Aucune anomalie.'));
+    return h('div', null, table(['Date', 'Type', 'Joueur', 'Détails', 'Statut', ''], list.map((a) => h('tr', null, h('td', { class: 'small' }, fmtDate(a.created_at)), h('td', null, L_ANOMALY[a.kind] ?? 'Autre signalement'), h('td', null, a.player_id ? h('a', { href: `#/joueur/${a.player_id}` }, a.player_name) : '—'), h('td', { class: 'small' }, a.details?.username ? `${PLAT[a.details.platform] ?? ''} · ${a.details.username}` : a.details?.from != null ? `${a.details.from} → ${a.details.to}` : 'À examiner'),
+      h('td', null, chip(L_STATUS[a.status] ?? 'À examiner', a.status === 'open' ? 'warn' : '')), h('td', null, a.status === 'open' ? h('div', { class: 'row' }, ...[['reviewed', 'Examinée'], ['dismissed', 'Écartée']].map(([s, l]) => h('button', { class: 'small', onClick: async () => { const note = await askReason(`Signalement : ${l.toLowerCase()}`, { label: 'Note de vérification' }); if (note && await run(() => A(`/api/admin/anomalies/${a.id}`, { method: 'POST', body: { status: s, note } }), 'Enregistré.')) refresh(); } }, l))) : a.review_note ?? ''))), 'Aucun signalement à examiner.'));
   },
 
   async membres(refresh) {
@@ -124,8 +127,8 @@ const SECTIONS = {
     const load = async () => {
       const list = await A(`/api/admin/players?search=${encodeURIComponent(input.value)}`);
       out.replaceChildren(table(['Membre', 'Statut', 'Comptes', 'Éligibilité', 'Actions'], list.map((p) => h('tr', null,
-        h('td', null, h('a', { href: `#/joueur/${p.id}` }, p.display_name), p.is_demo ? ' ' : null, p.is_demo ? chip('démo', 'warn') : null, h('div', { class: 'small muted' }, p.id)),
-        h('td', null, chip(p.status, p.status === 'active' ? 'ok' : 'bad')),
+        h('td', null, h('a', { href: `#/joueur/${p.id}` }, p.display_name)),
+        h('td', null, chip(({ active: 'Actif', suspended: 'Suspendu', inactive: 'Inactif' })[p.status] ?? p.status, p.status === 'active' ? 'ok' : 'bad')),
         h('td', null, p.accounts.map((a) => h('div', { class: 'small' }, `${PLAT[a.platform]} : ${a.username} `, chip(L_ACC[a.status] ?? a.status, a.status === 'verified' ? 'ok' : 'warn'), ' ', ['not_found', 'closed'].includes(a.status) ? h('button', { class: 'small', onClick: async () => { const nv = await askReason('Nouveau pseudonyme', { label: 'Nouveau pseudonyme (même compte, identifiant externe identique)', min: 2 }); if (!nv) return; const why = await askReason('Motif du changement de pseudonyme'); if (why && await run(() => A(`/api/admin/accounts/${a.id}/rename`, { method: 'POST', body: { username: nv, reason: why } }), 'Demande traitée.')) load(); } }, 'Changer le pseudo') : null))),
         h('td', { class: 'small' }, p.eligibility.eligible ? chip('Éligible', 'ok') : p.eligibility.reasons.join(' · ')),
         h('td', null, h('div', { class: 'row' }, p.status === 'active' ? h('button', { class: 'danger small', onClick: async () => { const why = await askReason(`Suspendre ${p.display_name}`); if (why && await run(() => A(`/api/admin/players/${p.id}/status`, { method: 'POST', body: { status: 'suspended', reason: why } }), 'Profil suspendu.')) load(); } }, 'Suspendre') : h('button', { class: 'small', onClick: async () => { const why = await askReason(`Réactiver ${p.display_name}`); if (why && await run(() => A(`/api/admin/players/${p.id}/status`, { method: 'POST', body: { status: 'active', reason: why } }), 'Profil réactivé.')) load(); } }, 'Réactiver'),
@@ -141,7 +144,7 @@ const SECTIONS = {
     const sName = h('input', { placeholder: 'Saison 2027' }); const s1 = h('input', { type: 'date' }); const s2 = h('input', { type: 'date' });
     return h('div', { class: 'grid g2' },
       h('div', { class: 'card stack' }, h('h2', null, 'Recalcul contrôlé'),
-        h('p', { class: 'small muted' }, 'L’Elo compétitif est reconstruit depuis les parties validées (calcul déterministe). Utile après une correction ; le résultat est identique si rien n’a changé.'),
+        h('p', { class: 'small muted' }, 'Le classement des tournois est recalculé à partir des parties confirmées. À utiliser après une correction.'),
         h('button', { onClick: async () => { const why = await askReason('Reconstruire l’Elo compétitif'); if (why) { const r = await run(() => A('/api/admin/elo/rebuild', { method: 'POST', body: { reason: why } })); if (r) toast(`${r.games} parties rejouées pour ${r.players} joueurs.`); } } }, 'Reconstruire l’Elo compétitif')),
       h('div', { class: 'card stack' }, h('h2', null, 'Récompenses du mois'), h('div', { class: 'field' }, h('label', null, 'Mois à (re)calculer'), month),
         h('button', { onClick: async () => { if (!month.value) return toast('Choisissez un mois.', true); const why = await askReason('Calculer les récompenses'); if (why) { const r = await run(() => A('/api/admin/awards/compute', { method: 'POST', body: { month: month.value, reason: why } })); if (r) toast(`${r.awards} récompenses calculées, ${r.excluded.length} exclusions (seuil de parties).`); } } }, 'Calculer')),
@@ -151,8 +154,8 @@ const SECTIONS = {
 
   async audit() {
     const list = await A('/api/admin/audit?limit=200');
-    return h('div', null, h('p', { class: 'muted' }, 'Journal en ajout seul : aucune entrée ne peut être modifiée ni supprimée.'), table(['Date', 'Auteur', 'Action', 'Objet', 'Motif', 'Avant → Après'], list.map((e) => h('tr', null, h('td', { class: 'small' }, fmtDate(e.created_at)), h('td', null, e.actor), h('td', null, e.action), h('td', { class: 'small' }, `${e.entity}${e.entity_id ? ` #${e.entity_id}` : ''}`), h('td', { class: 'small' }, e.reason ?? ''),
-      h('td', { class: 'small' }, e.before || e.after ? `${JSON.stringify(e.before ?? '')} → ${JSON.stringify(e.after ?? '')}`.slice(0, 220) : ''))), 'Journal vide.'));
+    return h('div', null, h('p', { class: 'muted' }, 'Historique des actions administratives.'), table(['Date', 'Auteur', 'Action', 'Objet', 'Motif', 'Avant → Après'], list.map((e) => h('tr', null, h('td', { class: 'small' }, fmtDate(e.created_at)), h('td', null, e.actor.startsWith('joueur:') ? 'Joueur' : e.actor === 'système' ? 'Système' : e.actor === 'admin' ? 'Administrateur' : e.actor), h('td', null, L_ACTION[e.action] ?? 'Action enregistrée'), h('td', { class: 'small' }, `${L_ENTITY[e.entity] ?? 'élément'}${e.entity_id ? ` #${e.entity_id}` : ''}`), h('td', { class: 'small' }, e.reason ?? ''),
+      h('td', { class: 'small' }, e.before || e.after ? `${JSON.stringify(e.before ?? '')} → ${JSON.stringify(e.after ?? '')}`.slice(0, 220) : ''))), 'Historique vide.'));
   },
 };
 

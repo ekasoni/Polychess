@@ -77,7 +77,6 @@ export const PLAT = { chesscom: 'Chess.com', lichess: 'Lichess' };
 export const flag = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '');
 
 export const chip = (text, kind = '') => h('span', { class: `chip ${kind}` }, text);
-export function demoChip(demo) { return demo ? chip('démo', 'warn') : null; }
 
 export function empty(msg) { return h('div', { class: 'empty' }, msg); }
 export function segmented(options, current, onChange, label) {

@@ -51,12 +51,12 @@ export function makeRatings(ctx) {
     if (p.status !== 'active') reasons.push('Profil non actif (suspendu ou inactif)');
     const accs = db.prepare("SELECT platform, status FROM external_accounts WHERE player_id = ? AND status != 'revoked'").all(playerId);
     if (!accs.length) reasons.push('Aucun compte externe associé');
-    for (const a of accs) if (a.status !== 'verified') reasons.push(`Compte ${a.platform === 'chesscom' ? 'Chess.com' : 'Lichess'} non vérifié`);
+    for (const a of accs) if (a.status !== 'verified') reasons.push(`Compte ${a.platform === 'chesscom' ? 'Chess.com' : 'Lichess'} à confirmer pour les récompenses`);
     const open = db.prepare("SELECT kind FROM anomalies WHERE player_id = ? AND status = 'open' AND kind IN ('identity_mismatch','shared_account_claim')").all(playerId);
     if (open.length) reasons.push('Anomalie d’identité en cours d’examen');
     return { eligible: reasons.length === 0, reasons };
   }
-  const eligibleSet = () => new Set(db.prepare("SELECT id FROM players").all().map((r) => r.id).filter((id) => eligibility(id).eligible));
+  const eligibleSet = () => new Set(db.prepare("SELECT id FROM players WHERE is_demo = 0").all().map((r) => r.id).filter((id) => eligibility(id).eligible));
 
   // ------------------------------------------------------------------ progression sur une période
   function periodRefStats(playerId, cat, start, end) {
@@ -69,6 +69,24 @@ export function makeRatings(ctx) {
     const last = inside[inside.length - 1];
     const peak = Math.max(base.ref_rating, ...inside.map((s) => s.ref_rating));
     return { start: base.ref_rating, peak, final: last.ref_rating, gamesDelta: Math.max(0, (last.total_games ?? 0) - (base.total_games ?? 0)), snapshots: inside.length, baselineAt: base.captured_at, lastAt: last.captured_at };
+  }
+
+  function rollingRefProgress(playerId, cat) {
+    const now = ctx.now();
+    const start = now - 30 * DAY;
+    const base = db.prepare('SELECT ref_rating, captured_at, source FROM rating_snapshots WHERE player_id = ? AND category = ? AND captured_at <= ? AND captured_at >= ? ORDER BY captured_at DESC, id DESC LIMIT 1').get(playerId, cat, start, start - 3 * DAY);
+    const last = db.prepare('SELECT ref_rating, captured_at, source FROM rating_snapshots WHERE player_id = ? AND category = ? AND captured_at >= ? AND captured_at <= ? ORDER BY captured_at DESC, id DESC LIMIT 1').get(playerId, cat, start, now);
+    if (!base || !last || base.source !== last.source || last.captured_at < now - 7 * DAY) return null;
+    const startRating = Math.round(base.ref_rating);
+    const endRating = Math.round(last.ref_rating);
+    return {
+      gain: endRating - startRating,
+      start: startRating,
+      end: endRating,
+      days: Math.max(1, Math.round((last.captured_at - base.captured_at) / DAY)),
+      source: last.source,
+      updatedAt: last.captured_at,
+    };
   }
 
   function periodBounds({ month, season }) {
@@ -87,7 +105,7 @@ export function makeRatings(ctx) {
   function rankings({ scope = 'reference', category = 'blitz', eligibleOnly = false, month, season, limit = 100 } = {}) {
     if (!['reference', 'competitif', 'chesscom', 'lichess', 'progression'].includes(scope)) throw badRequest('Type de classement inconnu.');
     if (category !== 'all' && !CATEGORIES.includes(category)) throw badRequest('Cadence inconnue.');
-    const players = new Map(db.prepare("SELECT id, display_name, country, avatar_url, status, is_demo FROM players WHERE status != 'inactive'").all().map((p) => [p.id, p]));
+    const players = new Map(db.prepare("SELECT id, display_name, country, avatar_url, status FROM players WHERE status != 'inactive' AND is_demo = 0").all().map((p) => [p.id, p]));
     const elig = eligibleSet();
     let rows = [];
     const cats = category === 'all' ? CATEGORIES : [category];
@@ -136,7 +154,7 @@ export function makeRatings(ctx) {
       }
     }
 
-    rows = rows.map((r) => ({ ...r, name: players.get(r.playerId).display_name, country: players.get(r.playerId).country, demo: !!players.get(r.playerId).is_demo, eligible: elig.has(r.playerId) }));
+    rows = rows.map((r) => ({ ...r, name: players.get(r.playerId).display_name, country: players.get(r.playerId).country, eligible: elig.has(r.playerId) }));
     if (eligibleOnly) rows = rows.filter((r) => r.eligible && (scope !== 'progression' || r.qualified));
     rows.sort((a, b) => (scope === 'progression' ? b.gain - a.gain : b.rating - a.rating) || a.name.localeCompare(b.name));
     rows = rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r }));
@@ -164,7 +182,7 @@ export function makeRatings(ctx) {
 
   // ------------------------------------------------------------------ profil public
   function profile(playerId) {
-    const p = db.prepare('SELECT id, display_name, country, avatar_url, status, is_demo, created_at, last_synced_at FROM players WHERE id = ?').get(playerId);
+    const p = db.prepare('SELECT id, display_name, country, avatar_url, status, created_at, last_synced_at FROM players WHERE id = ? AND is_demo = 0').get(playerId);
     if (!p) throw notFound('Joueur introuvable.');
     const accounts = db.prepare("SELECT id, platform, username, status, verified_at, last_checked_at FROM external_accounts WHERE player_id = ? AND status != 'revoked'").all(playerId)
       .map((a) => ({ ...a, verified: a.status === 'verified', url: accountUrl(a.platform, a.username) }));
@@ -194,7 +212,8 @@ export function makeRatings(ctx) {
         LEFT JOIN tournament_standings s ON s.tournament_id = t.id AND s.player_id = r.player_id
         WHERE r.player_id = ? AND r.polyfun_status IN ('registered','waitlist') ORDER BY t.starts_at DESC`).all(playerId);
     const awards = db.prepare('SELECT month, award, category, value FROM monthly_awards WHERE player_id = ? ORDER BY month DESC').all(playerId);
-    return { player: { id: p.id, name: p.display_name, country: p.country, avatar: p.avatar_url, status: p.status, demo: !!p.is_demo, memberSince: p.created_at, lastSyncedAt: p.last_synced_at }, accounts, ratings, eligibility: eligibility(playerId), tournaments, awards };
+    const monthlyProgress = Object.fromEntries(CATEGORIES.map((cat) => [cat, rollingRefProgress(playerId, cat)]));
+    return { player: { id: p.id, name: p.display_name, country: p.country, avatar: p.avatar_url, status: p.status, memberSince: p.created_at, lastSyncedAt: p.last_synced_at }, accounts, ratings, monthlyProgress, eligibility: eligibility(playerId), tournaments, awards };
   }
 
   function history(playerId, { category = 'blitz', days = 180 } = {}) {
@@ -207,8 +226,8 @@ export function makeRatings(ctx) {
 
   function listPlayers({ search = '', limit = 100 } = {}) {
     const like = `%${String(search).replace(/[%_]/g, '')}%`;
-    const rows = db.prepare("SELECT id, display_name, country, status, is_demo FROM players WHERE status != 'inactive' AND display_name LIKE ? COLLATE NOCASE ORDER BY display_name LIMIT ?").all(like, Math.min(Number(limit) || 100, 500));
-    return rows.map((r) => ({ id: r.id, name: r.display_name, country: r.country, status: r.status, demo: !!r.is_demo }));
+    const rows = db.prepare("SELECT id, display_name, country, status FROM players WHERE status != 'inactive' AND is_demo = 0 AND display_name LIKE ? COLLATE NOCASE ORDER BY display_name LIMIT ?").all(like, Math.min(Number(limit) || 100, 500));
+    return rows.map((r) => ({ id: r.id, name: r.display_name, country: r.country, status: r.status }));
   }
 
   return { referenceNow, latestExternal, eligibility, eligibleSet, periodRefStats, periodBounds, rankings, rebuildInternal, profile, history, listPlayers };

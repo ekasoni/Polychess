@@ -100,11 +100,6 @@ nav.main a[aria-current="page"] {
 }
 .nav-icon { flex: 0 0 auto; color: #dfbd78; }
 nav.main a[aria-current="page"] .nav-icon { color: #241908; }
-.demo-banner {
-  color: #fff0cf;
-  background: rgba(111, 76, 25, .88);
-  border-bottom: 1px solid #d5a853;
-}
 main {
   max-width: 1240px;
   min-height: 68vh;

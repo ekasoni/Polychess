@@ -11,8 +11,6 @@ export function loadConfig(env = process.env) {
     lichessToken: env.LICHESS_TOKEN || null, // optionnel : création de tournois Arena
     discordWebhook: env.DISCORD_WEBHOOK_URL || null, // optionnel : annonces
     enableScheduler: env.DISABLE_SCHEDULER !== '1',
-    demoBanner: env.DEMO_MODE === '1',
-
     sync: {
       accountEveryMs: num(env.SYNC_ACCOUNT_HOURS, 6) * HOUR, // profils + Elo + stats (même appel API)
       gamesEveryMs: num(env.SYNC_GAMES_HOURS, 12) * HOUR,

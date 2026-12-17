@@ -66,7 +66,6 @@ async function render() {
     document.getElementById('app').replaceChildren(h('div', { class: 'notice bad' }, error.message));
     return;
   }
-  if (state.config.demo) document.getElementById('banner').replaceChildren(h('div', { class: 'demo-banner' }, 'Mode démonstration : les joueurs marqués « démo » sont fictifs. Aucune donnée réelle n’est affichée comme telle.'));
   window.addEventListener('hashchange', render);
   render();
 })();
