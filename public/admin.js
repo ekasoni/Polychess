@@ -71,14 +71,14 @@ const SECTIONS = {
     const form = h('form', { class: 'card', onSubmit: async (e) => {
       e.preventDefault();
       const iso = (el) => (el.value ? new Date(el.value).toISOString() : null);
-      const body = { name: f.name.value, description: f.description.value || null, platform: f.platform.value, category: f.category.value, format: f.format.value, starts_at: iso(f.starts_at), duration_minutes: Number(f.duration.value), max_participants: f.max.value || null, min_rating: f.min.value || null, max_rating: f.maxr.value || null, rounds: f.rounds.value || null, registration_opens_at: iso(f.opens), registration_closes_at: iso(f.closes), rules: f.rules.value || null, rewards: f.rewards.value || null };
+      const body = { name: f.name.value, description: f.description.value || null, platform: f.platform.value, category: f.category.value, format: f.format.value, starts_at: iso(f.starts_at), duration_minutes: Number(f.duration.value), max_participants: f.max.value || null, min_rating: f.min.value || null, max_rating: f.maxr.value || null, rounds: f.rounds.value || null, registration_opens_at: iso(f.opens), registration_closes_at: iso(f.closes), rules: f.rules.value || null, rewards: f.rewards.value || null, ranking_weight: Number(f.weight.value || 1) };
       if (await run(() => A('/api/tournaments', { method: 'POST', body }), 'Tournoi créé (brouillon).')) refresh();
     } },
       h('h2', null, 'Créer un tournoi'),
       h('div', { class: 'grid g3' }, field('name', 'Nom', { required: true, minlength: 3 }), sel('platform', 'Plateforme', [['lichess', 'Lichess'], ['chesscom', 'Chess.com']]), sel('category', 'Cadence', [['blitz', 'Blitz'], ['bullet', 'Bullet'], ['rapid', 'Rapid']]),
         sel('format', 'Format', [['arena', 'Arena'], ['swiss', 'Suisse']]), field('starts_at', 'Début', { type: 'datetime-local', required: true }), field('duration', 'Durée (minutes)', { type: 'number', value: 60, min: 5, required: true }),
         field('max', 'Participants max.', { type: 'number', min: 2 }), field('min', 'Elo minimum', { type: 'number', min: 0 }), field('maxr', 'Elo maximum', { type: 'number', min: 0 }),
-        field('rounds', 'Rondes (Suisse)', { type: 'number', min: 1 }), field('opens', 'Ouverture des inscriptions', { type: 'datetime-local' }), field('closes', 'Clôture (défaut : début)', { type: 'datetime-local' })),
+        field('rounds', 'Rondes (Suisse)', { type: 'number', min: 1 }), field('weight', 'Importance du classement (0,5 à 5)', { type: 'number', value: 1, min: 0.5, max: 5, step: 0.1 }), field('opens', 'Ouverture des inscriptions', { type: 'datetime-local' }), field('closes', 'Clôture (défaut : début)', { type: 'datetime-local' })),
       field('description', 'Description', { tag: 'textarea' }), field('rules', 'Règlement', { tag: 'textarea' }), field('rewards', 'Récompenses', { tag: 'textarea' }),
       h('button', { class: 'primary', type: 'submit' }, 'Créer le brouillon'));
 
