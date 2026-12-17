@@ -103,7 +103,7 @@ export function makeRatings(ctx) {
 
   // ------------------------------------------------------------------ classements
   function rankings({ scope = 'reference', category = 'blitz', eligibleOnly = false, month, season, limit = 100 } = {}) {
-    if (!['reference', 'competitif', 'chesscom', 'lichess', 'progression'].includes(scope)) throw badRequest('Type de classement inconnu.');
+    if (!['reference', 'competitif', 'chesscom', 'lichess', 'progression', 'ranking'].includes(scope)) throw badRequest('Type de classement inconnu.');
     if (category !== 'all' && !CATEGORIES.includes(category)) throw badRequest('Cadence inconnue.');
     const players = new Map(db.prepare("SELECT id, display_name, country, avatar_url, status FROM players WHERE status != 'inactive' AND is_demo = 0").all().map((p) => [p.id, p]));
     const elig = eligibleSet();
@@ -139,7 +139,42 @@ export function makeRatings(ctx) {
         for (const r of ir) (by.get(r.player_id) ?? by.set(r.player_id, []).get(r.player_id)).push(r);
         for (const [pid, list] of by) if (players.has(pid)) rows.push({ playerId: pid, rating: meanOf(list.map((r) => r.rating)), games: list.reduce((s, r) => s + r.games, 0), provisional: list.some((r) => r.games < config.elo.provisionalGames) });
       }
-    } else if (scope === 'progression') {
+    } else if (scope === 'ranking') {
+      // Ranking inspiré du système FIFA : points cumulés selon le résultat réel
+      // moins le résultat attendu, calculé à partir de l'Elo avant la partie.
+      // Les parties sont limitées aux tournois PolyFun terminés et validés.
+      if (month || season) period = periodBounds({ month, season });
+      const params = [...cats];
+      let periodSql = '';
+      if (period) {
+        periodSql = ' AND e.played_at >= ? AND e.played_at < ?';
+        params.push(period.start, period.end);
+      }
+      const events = db.prepare(`
+        SELECT e.player_id, e.category, e.score, e.expected
+        FROM internal_rating_events e
+        JOIN tournament_games g ON g.id = e.game_id
+        JOIN tournaments t ON t.id = g.tournament_id
+        WHERE g.status = 'confirmed' AND t.status = 'completed' AND t.rated_internally = 1
+          AND e.category IN (${cats.map(() => '?').join(',')})${periodSql}
+      `).all(...params);
+      const totals = new Map();
+      for (const event of events) {
+        const row = totals.get(event.player_id) ?? { delta: 0, games: 0, wins: 0, draws: 0, losses: 0 };
+        row.delta += 20 * (event.score - event.expected);
+        row.games++;
+        if (event.score === 1) row.wins++;
+        else if (event.score === 0.5) row.draws++;
+        else row.losses++;
+        totals.set(event.player_id, row);
+      }
+      for (const [pid, total] of totals) {
+        if (!players.has(pid)) continue;
+        const gain = Math.round(total.delta * 10) / 10;
+        const points = Math.round((1000 + total.delta) * 10) / 10;
+        rows.push({ playerId: pid, rating: points, points, gain, games: total.games, wins: total.wins, draws: total.draws, losses: total.losses, provisional: false });
+      }
+    } else if (scope === 'progression') 
       period = periodBounds({ month, season });
       for (const pid of players.keys()) {
         const gains = [];
@@ -156,7 +191,7 @@ export function makeRatings(ctx) {
 
     rows = rows.map((r) => ({ ...r, name: players.get(r.playerId).display_name, country: players.get(r.playerId).country, eligible: elig.has(r.playerId) }));
     if (eligibleOnly) rows = rows.filter((r) => r.eligible && (scope !== 'progression' || r.qualified));
-    rows.sort((a, b) => (scope === 'progression' ? b.gain - a.gain : b.rating - a.rating) || a.name.localeCompare(b.name));
+    rows.sort((a, b) => (scope === 'progression' ? b.gain - a.gain : scope === 'ranking' ? b.points - a.points : b.rating - a.rating) || a.name.localeCompare(b.name));
     rows = rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r }));
     return { scope, category, period, rows };
   }
