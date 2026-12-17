@@ -44,6 +44,10 @@ Une partie non vérifiable ne modifie jamais l'Elo compétitif.
 - **Compétitif PolyChess** : ne change que par les parties **confirmées** de tournois PolyFun **terminés**. K = 40 avant 30 parties internes, 20 ensuite (configurable). Le classement est reconstruit depuis zéro à partir des parties, donc une correction se répercute exactement.
 - **Progression** et **MVP** : `S = 0,4 × (pic − départ) + 0,6 × (fin − départ)` sur l'Elo de référence, par cadence. Exemple de la spécification : 1800 / 2000 / 1920 donne 152 (couvert par un test). Le MVP général est la moyenne des scores normalisés (z-scores). Éligibilité : comptes vérifiés, au moins 30 parties classées, aucune sanction.
 
+### PolyChess Ranking (inspiré du classement FIFA)
+
+Ce classement est indépendant de l'Elo. Il reprend le principe d'un total de points ajusté selon le résultat obtenu par rapport au résultat attendu : `points = 1 000 + 20 × Σ(résultat − attendu)`. Le résultat attendu est calculé avec l'Elo des deux joueurs avant la partie ; victoire = 1, nulle = 0,5, défaite = 0. Il ne prend en compte que les parties confirmées de tournois PolyFun terminés et homologués. Les filtres par cadence, mois et saison sont disponibles. Pour l'instant, toutes les compétitions PolyFun homologuées ont le même coefficient (20) : ce n'est pas une reproduction du barème FIFA officiel, mais une adaptation transparente au format des échecs. Les coefficients par niveau de compétition pourront être configurés ultérieurement.
+
 ## Comptes externes et import
 
 Dès qu’un joueur saisit son pseudo Chess.com ou Lichess, PolyChess importe ses notes et ses parties publiques. La confirmation de propriété n’est pas nécessaire pour consulter ces données. Un compte non confirmé reste exclu des récompenses officielles et des inscriptions qui exigent une preuve de propriété.
