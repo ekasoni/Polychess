@@ -38,6 +38,20 @@ npm test                  # tests unitaires, connecteurs, flux complets et API H
 
 Une partie non vérifiable ne modifie jamais l'Elo compétitif.
 
+## Classement de performance PolyChess
+
+Le « Ranking compétition » est indépendant de l'Elo. Il s'inspire du principe de points de performance du classement FIFA, adapté aux échecs : chaque partie confirmée d'un tournoi terminé apporte ou retire des points selon le résultat attendu face à l'adversaire et l'importance du tournoi.
+
+`points = 10 × coefficient du tournoi × (score obtenu − score attendu)`
+
+- Victoire : score obtenu = 1 ; nulle = 0,5 ; défaite = 0.
+- Le score attendu est calculé à partir des Elo internes des deux joueurs avant la partie.
+- Seules les parties confirmées de tournois terminés sont comptabilisées ; les résultats en attente, contestés, annulés ou ignorés sont exclus.
+- Le coefficient d'importance est configurable par tournoi dans l'administration, de 0,5 à 5 (1 par défaut). Repères indicatifs : tournoi hebdomadaire 1,2 ; mensuel 1,5 ; championnat PolyChess 2 ; national 2,5 ; international 3.
+- Le classement peut être consulté par cadence, toutes cadences confondues, par mois ou par saison.
+
+Ce classement n'est pas un classement officiel FIDE ou FIFA : c'est un indicateur PolyChess inspiré de leurs principes, avec un historique calculé à partir des résultats validés.
+
 ## Les trois systèmes d'Elo
 
 - **Référence externe** : moyenne des Elo Chess.com et Lichess par cadence. Une seule source donne un Elo « provisoire », aucune source donne « non classé ». Les deux valeurs d'origine et leur date de collecte restent affichées. C'est un indicateur PolyChess, pas une équivalence entre plateformes.
