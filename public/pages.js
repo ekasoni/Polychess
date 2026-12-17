@@ -20,6 +20,7 @@ export async function rankingsPage(root) {
     const showGames = rows.some((r) => r.games != null);
     holder.replaceChildren(
       data.period ? h('p', { class: 'muted' }, `Période : ${data.period.label}`) : null,
+      ranking ? h('div', { class: 'notice' }, h('strong', null, 'Comment les points sont calculés : '), '10 × coefficient du tournoi × (résultat obtenu − résultat attendu). Le résultat attendu dépend de l’Elo avant la partie ; le coefficient est défini par l’organisateur entre 0,5 et 5. Seules les parties confirmées des tournois terminés comptent.') : null,
       rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'sheet' },
         h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Joueur'),
           h('th', { class: 'r' }, prog ? 'Gain' : ranking ? 'Points' : 'Elo'), h('th', null, 'Statut'), showGames ? h('th', { class: 'r' }, 'Parties') : null)),
@@ -29,7 +30,7 @@ export async function rankingsPage(root) {
           prog
             ? h('td', { class: 'elo' }, h('span', { class: r.gain >= 0 ? 'gain-pos' : 'gain-neg' }, signed(r.gain)), h('div', { class: 'small muted num', style: 'font-family:var(--sans);font-weight:400' }, `${elo(r.start)} → ${elo(r.rating)}`))
             : ranking
-              ? h('td', { class: 'elo num' }, h('span', { class: r.points >= 0 ? 'gain-pos' : 'gain-neg' }, signed(r.points)), h('div', { class: 'small muted', style: 'font-family:var(--sans);font-weight:400' }, `${r.wins} V · ${r.draws} N · ${r.losses} D`))
+              ? h('td', { class: 'elo num' }, h('span', { class: r.points >= 0 ? 'gain-pos' : 'gain-neg' }, `${signed(r.points)} pts`), h('div', { class: 'small muted', style: 'font-family:var(--sans);font-weight:400' }, `${r.wins} V · ${r.draws} N · ${r.losses} D`))
               : h('td', { class: 'elo num' }, elo(r.rating)),
           h('td', null, h('div', { class: 'row' },
             r.provisional ? chip(view.scope === 'competitif' ? 'En début de parcours' : 'Une plateforme liée', 'warn') : null,
