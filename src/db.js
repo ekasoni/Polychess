@@ -157,6 +157,7 @@ CREATE TABLE IF NOT EXISTS tournaments (
   external_url TEXT,
   external_state TEXT,
   rated_internally INTEGER NOT NULL DEFAULT 1,
+  ranking_weight REAL NOT NULL DEFAULT 1.0 CHECK (ranking_weight > 0 AND ranking_weight <= 5),
   collect_attempts INTEGER NOT NULL DEFAULT 0,
   last_collected_at INTEGER,
   created_by  TEXT,
@@ -304,6 +305,8 @@ export function openDb(file = ':memory:') {
   if (!playerColumns.has('manual_sync_requested_at')) db.exec('ALTER TABLE players ADD COLUMN manual_sync_requested_at INTEGER');
   const accountColumns = new Set(db.prepare('PRAGMA table_info(external_accounts)').all().map((c) => c.name));
   if (!accountColumns.has('games_synced_at')) db.exec('ALTER TABLE external_accounts ADD COLUMN games_synced_at INTEGER');
+  const tournamentColumns = new Set(db.prepare('PRAGMA table_info(tournaments)').all().map((c) => c.name));
+  if (!tournamentColumns.has('ranking_weight')) db.exec('ALTER TABLE tournaments ADD COLUMN ranking_weight REAL NOT NULL DEFAULT 1.0 CHECK (ranking_weight > 0 AND ranking_weight <= 5)');
   return db;
 }
 
