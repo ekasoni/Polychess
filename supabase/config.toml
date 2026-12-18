@@ -1,0 +1,10 @@
+project_id = "polychess"
+
+[functions.sync-worker]
+verify_jwt = false   # authentifié par l'en-tête x-worker-secret
+
+[functions.player-api]
+verify_jwt = true
+
+[functions.admin-api]
+verify_jwt = true

@@ -1,0 +1,19 @@
+// Administration — registre des routes. Le menu latéral est construit à partir de ce tableau (group = titre de section).
+// Chaque page : `export default ({ params, query }) => Node | Promise<Node>` (le gabarit avec menu est ajouté par main.js).
+export const adminRoutes = [
+  { path: '/admin',                title: 'Tableau de bord', group: 'Compétition', load: () => import('./dashboard.js') },
+  { path: '/admin/joueurs',        title: 'Joueurs',         group: 'Compétition', load: () => import('./players.js') },
+  { path: '/admin/tournois',       title: 'Tournois',        group: 'Compétition', load: () => import('./tournaments.js') },
+  { path: '/admin/tournois/:id',   title: 'Tournoi',         group: null,          load: () => import('./tournament.js') },
+  { path: '/admin/anomalies',      title: 'Anomalies',       group: 'Compétition', load: () => import('./anomalies.js') },
+  { path: '/admin/recompenses',    title: 'Récompenses',     group: 'Compétition', load: () => import('./awards.js') },
+  { path: '/admin/synchronisation', title: 'Synchronisation', group: 'Compétition', load: () => import('./sync.js') },
+  { path: '/admin/actualites',     title: 'Actualités',      group: 'Contenu du site', load: () => import('./news.js') },
+  { path: '/admin/galeries',       title: 'Galeries',        group: 'Contenu du site', load: () => import('./galleries.js') },
+  { path: '/admin/partenaires',    title: 'Partenaires',     group: 'Contenu du site', load: () => import('./sponsors.js') },
+  { path: '/admin/equipe',         title: 'Équipe',          group: 'Contenu du site', load: () => import('./team.js') },
+  { path: '/admin/a-propos',       title: 'À propos',        group: 'Contenu du site', load: () => import('./about.js') },
+  { path: '/admin/parametres',     title: 'Paramètres',      group: 'Système', load: () => import('./settings.js') },
+  { path: '/admin/journal',        title: 'Journal',         group: 'Système', load: () => import('./audit.js') },
+  { path: '/admin/sauvegarde',     title: 'Sauvegarde',      group: 'Système', load: () => import('./backup.js') },
+];

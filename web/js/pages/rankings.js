@@ -1,0 +1,151 @@
+import { h, segmented, loading, errorBox, CATEGORY, fmtMonth, fmtRating, fmtNum, avatar } from '../ui.js';
+import { rpc } from '../api.js';
+import { pageHead, wrap } from './_common.js';
+
+const SCOPES = [['reference', 'Général'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['competitif', 'Club'], ['progression', 'Progression']];
+const CATS = [['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapide']];
+const SOURCE_LABELS = {
+  multi: 'Chess.com + Lichess', both: 'Chess.com + Lichess',
+  chesscom: 'Chess.com', lichess: 'Lichess', competitif: 'Classement du club', progression: 'Progression du mois',
+};
+
+function countryLabel(value) {
+  const code = String(value ?? '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return '';
+  try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(code) || code; }
+  catch { return code; }
+}
+
+function signedElo(value) {
+  if (value == null || !Number.isFinite(Number(value))) return '—';
+  const rounded = Math.round(Number(value));
+  const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
+  return `${sign}${Math.abs(rounded)} Elo`;
+}
+
+function stat(label, value, detail = '') {
+  return h('div', { class: 'rank-stat' }, h('span', label), h('strong', value), detail ? h('small', detail) : null);
+}
+
+function playerRow(player, { scope, showGain }) {
+  const country = countryLabel(player.country);
+  const source = SOURCE_LABELS[player.source] ?? (scope === 'competitif' ? 'Tournois PolyChess' : 'Compte associé');
+  const meta = [country, source].filter(Boolean).join(' · ');
+  const rank = Number(player.rank);
+  const rankClass = rank <= 3 ? ` rank-line--top rank-line--${rank}` : '';
+  const identity = h('a', { class: 'rank-player', href: `#/joueurs/${encodeURIComponent(player.player_id)}` },
+    avatar(player),
+    h('span', { class: 'rank-player-copy' }, h('strong', player.name), h('small', meta || 'Joueur PolyChess')));
+
+  let detail;
+  if (showGain) {
+    const gain = Number(player.gain ?? 0);
+    const gainClass = gain > 0 ? ' rank-trend--up' : gain < 0 ? ' rank-trend--down' : ' rank-trend--flat';
+    const games = Number(player.games ?? 0);
+    detail = h('div', { class: 'rank-detail' },
+      h('span', { class: `rank-trend${gainClass}`, 'aria-label': `Évolution : ${signedElo(player.gain)}` }, gain > 0 ? '↗ ' : gain < 0 ? '↘ ' : '• ', signedElo(player.gain)),
+      h('small', `${fmtNum(games)} partie${games === 1 ? '' : 's'} sur la période`));
+  } else if (scope === 'competitif') {
+    const points = player.points == null ? '—' : fmtNum(player.points, 1);
+    const games = Number(player.games ?? 0);
+    detail = h('div', { class: 'rank-detail' },
+      h('strong', `${points} point${Number(player.points) === 1 ? '' : 's'}`),
+      h('small', `${fmtNum(games)} partie${games === 1 ? '' : 's'} validée${games === 1 ? '' : 's'}`));
+  } else if (player.stale) {
+    detail = h('span', { class: 'rank-tag rank-tag--warn' }, 'À actualiser');
+  } else if (player.provisional) {
+    detail = h('span', { class: 'rank-tag rank-tag--soft' }, 'Cote provisoire');
+  } else {
+    detail = h('span', { class: 'rank-tag rank-tag--ok' }, 'Cote disponible');
+  }
+
+  return h('tr', { class: `rank-line${rankClass}` },
+    h('td', { class: 'rank-position-cell' }, h('span', { class: 'rank-position', 'aria-label': `Rang ${rank}` }, String(rank).padStart(2, '0'))),
+    h('td', { class: 'rank-player-cell' }, identity),
+    h('td', { class: 'rank-rating-cell n' }, h('strong', fmtRating(player.rating)),
+      showGain ? h('small', `Départ ${fmtRating(player.start_rating)}`) : null),
+    h('td', { class: 'rank-detail-cell' }, detail));
+}
+
+function rankingTable(rows, options) {
+  if (!rows.length) return h('div', { class: 'rank-empty' },
+    h('span', { class: 'rank-empty-mark', 'aria-hidden': 'true' }, '♙'),
+    h('strong', 'Le classement se construit ici'),
+    h('p', 'Les joueurs apparaîtront dès que leurs premières cotes et parties auront été importées.'));
+  const detailHeading = options.showGain ? 'Évolution du mois' : options.scope === 'competitif' ? 'Résultats' : 'État de la cote';
+  return h('div', { class: 'rank-table-wrap' }, h('table', { class: 'rank-table', 'aria-label': 'Classement des joueurs PolyChess' },
+    h('thead', h('tr',
+      h('th', { scope: 'col' }, 'Rang'),
+      h('th', { scope: 'col' }, 'Joueur'),
+      h('th', { scope: 'col', class: 'n' }, 'Elo'),
+      h('th', { scope: 'col' }, detailHeading))),
+    h('tbody', rows.map((player) => playerRow(player, options)))));
+}
+
+export default ({ query }) => {
+  const st = {
+    scope: SCOPES.some(([value]) => value === query.scope) ? query.scope : 'reference',
+    category: CATS.some(([value]) => value === query.cat) ? query.cat : 'blitz',
+    eligible: false,
+  };
+  const body = h('div');
+  const overview = h('div', { class: 'rank-overview', 'aria-live': 'polite' });
+  const note = h('p', { class: 'rank-note' });
+
+  function renderOverview(rows, month) {
+    const showGain = st.scope === 'progression';
+    const leader = rows[0];
+    const scopeName = SCOPES.find(([value]) => value === st.scope)?.[1] ?? 'Général';
+    const title = showGain ? 'La progression du mois' : st.scope === 'competitif' ? 'Le classement du club' : 'Le tableau des joueurs';
+    const subtitle = showGain
+      ? `Variation d’Elo depuis le début de ${fmtMonth(month)}.`
+      : `${scopeName} · ${CATEGORY[st.category]} · les meilleurs Elo en tête.`;
+    overview.replaceChildren(
+      h('div', { class: 'rank-overview-copy' },
+        h('span', { class: 'rank-eyebrow' }, `POLYCHESS / ${scopeName.toUpperCase()}`),
+        h('h2', title), h('p', subtitle)),
+      h('div', { class: 'rank-stat-grid' },
+        stat('Joueurs classés', fmtNum(rows.length), CATEGORY[st.category]),
+        stat(showGain ? 'Gain du leader' : 'Meilleur Elo', showGain ? signedElo(leader?.gain) : fmtRating(leader?.rating),
+          showGain ? fmtMonth(month) : leader?.name ?? 'En attente des premiers joueurs')));
+  }
+
+  async function load() {
+    body.replaceChildren(loading());
+    try {
+      const month = new Date().toISOString().slice(0, 7);
+      const args = { p_scope: st.scope, p_category: st.category, p_eligible_only: st.eligible, p_limit: 100 };
+      if (st.scope === 'progression') args.p_month = month;
+      const result = await rpc('rankings', args);
+      const rows = (Array.isArray(result) ? result : []).filter((player) => !player.is_demo);
+      const showGain = st.scope === 'progression';
+      renderOverview(rows, month);
+      note.textContent = showGain
+        ? `Écart entre la cote de départ et la cote atteinte en ${fmtMonth(month)} ; seuls les joueurs qualifiés apparaissent si le filtre est activé.`
+        : st.scope === 'reference'
+          ? 'La cote générale combine Chess.com et Lichess lorsqu’ils sont associés ; une seule source est signalée comme provisoire.'
+          : st.scope === 'competitif'
+            ? 'Elo calculé à partir des résultats validés des tournois en ligne du club.'
+            : `Cotes issues des comptes ${SOURCE_LABELS[st.scope] ?? st.scope} associés aux profils publics.`;
+      body.replaceChildren(rankingTable(rows, { scope: st.scope, showGain }));
+    } catch (error) {
+      overview.replaceChildren();
+      body.replaceChildren(errorBox(error));
+    }
+  }
+
+  const root = wrap(
+    pageHead('Classements', 'Les rangs, les cotes et la progression des joueurs du club, par cadence et par source.'),
+    overview,
+    h('div', { class: 'rank-controls' },
+      h('div', { class: 'rank-filter' }, h('span', { class: 'rank-filter-label' }, 'Classement'),
+        segmented(SCOPES, st.scope, (value) => { st.scope = value; load(); })),
+      h('div', { class: 'rank-filter rank-filter--cadence' }, h('span', { class: 'rank-filter-label' }, 'Cadence'),
+        segmented(CATS, st.category, (value) => { st.category = value; load(); }))),
+    h('div', { class: 'field check rank-eligibility' }, h('label', null,
+      h('input', { type: 'checkbox', onchange: (event) => { st.eligible = event.target.checked; load(); } }),
+      'Joueurs éligibles aux récompenses')),
+    note, body);
+  load();
+  return root;
+};

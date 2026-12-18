@@ -1,0 +1,16 @@
+{
+  "name": "PolyChess Kinshasa",
+  "short_name": "PolyChess",
+  "description": "Club d'échecs de la Faculté Polytechnique de l'UNIKIN : classements, tournois, actualités.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0b09",
+  "theme_color": "#0c0b09",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

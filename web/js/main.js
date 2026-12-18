@@ -1,0 +1,79 @@
+// Démarrage : routes, navigation, état de connexion.
+import { state, onState, refreshState, signOut, siteSettings } from './api.js';
+import { h, toast } from './ui.js';
+import { addRoute, start, currentRoute, navigate } from './router.js';
+import { playerRoutes } from './player/index.js';
+import { adminRoutes } from './admin/index.js';
+
+const P = (file) => () => import(`./pages/${file}.js`);
+[
+  { path: '/', title: 'Accueil', load: P('home') },
+  { path: '/classements', title: 'Classements', load: P('rankings') },
+  { path: '/joueurs', title: 'Joueurs', load: P('players') },
+  { path: '/joueurs/:id', title: 'Profil', load: P('player') },
+  { path: '/tournois', title: 'Tournois', load: P('tournaments') },
+  { path: '/tournois/:slug', title: 'Tournoi', load: P('tournament') },
+  { path: '/actualites', title: 'Actualités', load: P('news') },
+  { path: '/actualites/:slug', title: 'Actualité', load: P('article') },
+  { path: '/galeries', title: 'Galeries', load: P('galleries') },
+  { path: '/galeries/:id', title: 'Galerie', load: P('gallery') },
+  { path: '/recompenses', title: 'Récompenses', load: P('awards') },
+  { path: '/club', title: 'Le club', load: P('about') },
+].forEach(addRoute);
+playerRoutes.forEach(addRoute);
+
+// Gabarit d'administration : menu latéral + contenu.
+function adminLayout(node) {
+  const { path } = currentRoute();
+  const groups = [...new Set(adminRoutes.filter((r) => r.group).map((r) => r.group))];
+  const nav = h('nav', { class: 'admin-nav', 'aria-label': 'Administration' }, groups.map((g) => [
+    h('h3', g),
+    adminRoutes.filter((r) => r.group === g).map((r) => h('a', { href: `#${r.path}`, 'aria-current': (path === r.path || (r.path !== '/admin' && path.startsWith(`${r.path}/`))) ? 'page' : null }, r.title)),
+  ]));
+  return h('div', { class: 'wrap admin' }, nav, h('div', { class: 'admin-main' }, node));
+}
+adminRoutes.forEach((r) => addRoute({ ...r, guard: 'admin', layout: adminLayout }));
+
+// ------------------------------------------------------------------ en-tête et pied de page
+const NAV = [['/', 'Accueil'], ['/classements', 'Classements'], ['/tournois', 'Tournois'], ['/joueurs', 'Joueurs'], ['/actualites', 'Actualités'], ['/galeries', 'Galeries'], ['/club', 'Le club']];
+const navEl = document.getElementById('nav');
+const toggle = document.querySelector('.nav-toggle');
+
+function renderNav() {
+  const { path } = currentRoute();
+  const active = (p) => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`));
+  navEl.replaceChildren(...[
+    ...NAV.map(([p, label]) => h('a', { href: `#${p}`, 'aria-current': active(p) ? 'page' : null }, label)),
+    ...(state.admin ? [h('a', { href: '#/admin', 'aria-current': path.startsWith('/admin') ? 'page' : null }, 'Admin')] : []),
+    state.user
+      ? h('a', { class: 'btn sm', href: '#/mon-espace' }, state.unread ? `Mon espace (${state.unread})` : 'Mon espace')
+      : h('a', { class: 'btn sm', href: '#/connexion' }, 'Se connecter'),
+    state.user ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await signOut(); toast('Vous êtes déconnecté.'); navigate('/'); } }, 'Déconnexion') : null,
+  ].filter(Boolean));
+  navEl.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false');
+}
+toggle.addEventListener('click', () => { const open = navEl.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)); });
+navEl.addEventListener('click', (e) => { if (e.target.closest('a')) { navEl.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); } });
+
+async function renderFooter() {
+  try {
+    const s = await siteSettings();
+    document.getElementById('foot-name').textContent = s.site_name || 'PolyChess Kinshasa';
+    document.getElementById('foot-tag').textContent = s.tagline || '';
+    const links = [s.facebook_url, s.instagram_url, s.youtube_url, s.discord_url].filter((u) => /^https?:\/\//.test(u ?? ''));
+    const names = { facebook_url: 'Facebook', instagram_url: 'Instagram', youtube_url: 'YouTube', discord_url: 'Discord' };
+    document.getElementById('foot-links').replaceChildren(
+      ...Object.keys(names).filter((k) => /^https?:\/\//.test(s[k] ?? '')).map((k) => h('a', { href: s[k], rel: 'noopener noreferrer', target: '_blank', style: { marginRight: '14px' } }, names[k])),
+      ...(links.length ? [] : [h('a', { href: '#/club' }, 'Contact')]),
+    );
+  } catch { /* le pied de page reste minimal */ }
+}
+
+// ------------------------------------------------------------------ démarrage
+onState(() => { renderNav(); });
+window.addEventListener('hashchange', renderNav);
+renderNav();
+renderFooter();
+await refreshState();                       // l'état est connu avant d'évaluer les gardes d'accès
+start(document.getElementById('app'), { onStart: renderNav });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.)/)) navigator.serviceWorker.register('sw.js').catch(() => {});

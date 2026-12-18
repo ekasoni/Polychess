@@ -1,0 +1,36 @@
+import { h, link, fmtNum, emptyState } from '../ui.js';
+import { q, db, rpc, siteSettings, mediaUrl } from '../api.js';
+import { ladder, fixture, newsItem, section, publishedNews, rankingRows } from './_common.js';
+
+export default async () => {
+  const [site, top, tournaments, news, sponsors, counts] = await Promise.all([
+    siteSettings().catch(() => ({})),
+    rankingRows({ p_limit: 5 }).catch(() => []),
+    q(db.from('tournament_overview').select('*').in('status', ['published', 'registration_open', 'registration_closed', 'in_progress', 'awaiting_results']).order('starts_at').limit(4)).catch(() => []),
+    publishedNews(4).catch(() => []),
+    q(db.from('sponsors').select('id,name,logo,website').eq('is_active', true).order('sort_order').limit(12)).catch(() => []),
+    Promise.all([
+      db.from('players').select('id', { count: 'exact', head: true }),
+      db.from('tournaments').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
+      db.from('external_accounts').select('id', { count: 'exact', head: true }).eq('status', 'verified'),
+    ]).then(([a, b, c]) => [a.count, b.count, c.count]).catch(() => [null, null, null]),
+  ]);
+  const stats = [[counts[0], 'joueurs'], [counts[2], 'comptes vérifiés'], [counts[1], 'tournois terminés']].filter(([n]) => n != null);
+
+  const hero = h('div', { class: 'hero' }, h('div', { class: 'wrap' },
+    h('div', null,
+      h('h1', site.hero_title || 'Jouez. Progressez. Rivalisez.'),
+      h('p', { class: 'lead' }, site.hero_subtitle || 'Le club d\'échecs de la Faculté Polytechnique de l\'UNIKIN : classements en direct, tournois et progression de chaque joueur.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/tournois' }, 'Voir les tournois'), h('a', { class: 'btn ghost', href: '#/connexion' }, 'Rejoindre le club')),
+      stats.length ? h('div', { class: 'hero-stats' }, stats.map(([n, l]) => h('div', null, h('b', fmtNum(n)), h('span', l)))) : null),
+    h('div', { class: 'ladder-card' }, h('h2', 'Meilleurs joueurs', h('a', { class: 'small', href: '#/classements' }, 'Classement complet')), ladder(top))));
+
+  return h('div', null, hero,
+    section('Prochains tournois', tournaments.length ? h('ul', { class: 'fixtures' }, tournaments.map(fixture)) : emptyState('Aucun tournoi annoncé', 'Le prochain rendez-vous sera publié ici.'), h('a', { href: '#/tournois' }, 'Tous les tournois')),
+    news.length ? section('Actualités', h('div', null, news.map(newsItem)), h('a', { href: '#/actualites' }, 'Toutes les actualités')) : null,
+    sponsors.length ? section('Ils soutiennent le club', h('div', { class: 'sponsors' }, sponsors.map((s) => {
+      const img = mediaUrl(s.logo);
+      const inner = [img ? h('img', { src: img, alt: '' }) : null, s.name];
+      return /^https?:\/\//.test(s.website ?? '') ? h('a', { href: s.website, target: '_blank', rel: 'noopener noreferrer' }, ...inner) : h('span', ...inner);
+    }))) : null);
+};
