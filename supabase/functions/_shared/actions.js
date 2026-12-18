@@ -20,7 +20,6 @@ export function toAppError(e) {
 }
 
 const need = (cond, msg) => { if (!cond) throw new AppError(400, 'requete_invalide', msg); };
-const COOLDOWN_VERIFY_MS = 15_000;
 const COOLDOWN_SYNC_MS = 120_000;
 
 export async function playerAction({ action, params = {}, userId }, { store, connectors, now = Date.now }) {
@@ -45,17 +44,9 @@ export async function playerAction({ action, params = {}, userId }, { store, con
     return { ...linked, initialImport };
   }
 
-  if (action === 'verify') {
-    const acc = await ownAccount(params.accountId);
-    if (acc.last_checked_at && now() - Date.parse(acc.last_checked_at) < COOLDOWN_VERIFY_MS) throw new AppError(429, 'trop_de_requetes', 'Patientez quelques secondes avant de relancer la vérification.');
-    const profile = await readProfile(connectors, acc.platform, acc.username);
-    if (!profile) throw new AppError(404, 'introuvable', `Ce compte n'existe plus sur ${PLATFORM_LABEL[acc.platform]}.`);
-    return store.rpc('account_verify_apply', { p_player: player.id, p_account: acc.id, p_profile: { uid: profile.uid, username: profile.username, status: profile.status, proofText: String(profile.proofText ?? '').slice(0, 2000) } });
-  }
-
   if (action === 'sync') {
-    const accounts = (await store.getAccountsOfPlayer(player.id)).filter((a) => a.status === 'verified');
-    need(accounts.length > 0, 'Aucun compte vérifié à synchroniser.');
+    const accounts = (await store.getAccountsOfPlayer(player.id)).filter((a) => a.status === 'verified' || a.status === 'pending');
+    need(accounts.length > 0, 'Aucun compte associé à synchroniser.');
     const out = [];
     for (const a of accounts) {
       if (a.last_checked_at && now() - Date.parse(a.last_checked_at) < COOLDOWN_SYNC_MS) { out.push({ platform: a.platform, skipped: 'récent' }); continue; }
