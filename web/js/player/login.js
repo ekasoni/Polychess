@@ -6,10 +6,15 @@ import { wrap } from '../pages/_common.js';
 const AUTH_ERRORS = [
   [/invalid login credentials/i, 'E-mail ou mot de passe incorrect.'], [/email not confirmed/i, 'Confirmez d\'abord votre adresse e-mail : ouvrez le message que nous vous avons envoyé.'],
   [/already registered|already been registered/i, 'Un compte existe déjà avec cette adresse. Connectez-vous ou réinitialisez votre mot de passe.'],
-  [/password.*(short|weak|least)|weak password/i, 'Mot de passe trop faible : utilisez au moins 8 caractères.'], [/rate limit|too many/i, 'Trop de tentatives. Patientez une minute puis réessayez.'],
+  [/password.*(short|weak|least)|weak password/i, 'Mot de passe trop faible : utilisez au moins 8 caractères.'], [/rate limit|too many/i, 'Trop de demandes en peu de temps. Patientez quelques minutes puis réessayez. Si plusieurs adresses sont touchées, le responsable doit vérifier les limites Auth et le service d’e-mails Supabase.'],
   [/invalid email|unable to validate email/i, 'Adresse e-mail invalide.'], [/signups not allowed|disabled/i, 'Les inscriptions sont désactivées pour le moment.'],
 ];
-const frMsg = (e) => { const m = e?.message ?? ''; return AUTH_ERRORS.find(([re]) => re.test(m))?.[1] ?? toApiError(e).message; };
+const AUTH_CODES = {
+  over_email_send_rate_limit: 'Les e-mails de confirmation sont temporairement limités. Si plusieurs nouvelles adresses sont touchées, le quota d’envoi du projet est probablement atteint : le responsable doit configurer un SMTP personnalisé dans Supabase. Le SMTP intégré est limité à 2 e-mails par heure.',
+  over_request_rate_limit: 'Trop de demandes depuis ce réseau en peu de temps. Patientez quelques minutes puis réessayez.',
+  email_address_not_authorized: 'L’envoi vers cette adresse est bloqué par le SMTP de test Supabase. Le responsable doit configurer un SMTP personnalisé pour permettre les inscriptions publiques.',
+};
+const frMsg = (e) => AUTH_CODES[e?.code] ?? AUTH_ERRORS.find(([re]) => re.test(e?.message ?? ''))?.[1] ?? toApiError(e).message;
 
 export default ({ query }) => {
   const next = query.next && query.next.startsWith('/') ? query.next : '/mon-espace';

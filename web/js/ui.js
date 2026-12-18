@@ -58,7 +58,7 @@ export const T_STATUS = {
 export const REG_STATUS = { registered: ['Inscrit', 'ok'], waitlist: ['Liste d\'attente', 'warn'], withdrawn: ['Désinscrit', ''], cancelled: ['Annulé', 'bad'] };
 export const EXT_STATUS = { unknown: ['À confirmer', ''], confirmed: ['Présent sur la plateforme', 'ok'], absent: ['Absent de la plateforme', 'bad'], pending: ['À confirmer', 'warn'] };
 export const GAME_STATUS = { confirmed: ['Validée', 'ok'], pending: ['À vérifier', 'warn'], contested: ['Contestée', 'bad'], void: ['Annulée', ''], ignored: ['Ignorée', ''] };
-export const ACCOUNT_STATUS = { pending: ['Provisoire', 'warn'], verified: ['Vérifié', 'ok'], mismatch: ['Identité différente', 'bad'], closed: ['Compte fermé', 'bad'], not_found: ['Introuvable', 'bad'], revoked: ['Retiré', ''] };
+export const ACCOUNT_STATUS = { pending: ['À vérifier', 'warn'], verified: ['Vérifié', 'ok'], mismatch: ['Identité différente', 'bad'], closed: ['Compte fermé', 'bad'], not_found: ['Introuvable', 'bad'], revoked: ['Retiré', ''] };
 export const AWARD = { mvp: 'MVP', progression: 'Meilleure progression', best_player: 'Meilleur joueur', best_participant: 'Meilleur participant', best_performance: 'Meilleure performance', win_streak: 'Plus longue série de victoires' };
 export const AWARD_CATEGORY = { general: 'Toutes cadences', bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapide' };
 

@@ -25,13 +25,9 @@ export default async () => {
       h('p', { class: 'lead' }, site.hero_subtitle || 'Le club d\'échecs de la Faculté Polytechnique de l\'UNIKIN : classements en direct, tournois et progression de chaque joueur.'),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/tournois' }, 'Voir les tournois'), h('a', { class: 'btn ghost', href: '#/connexion' }, 'Rejoindre le club')),
       stats.length ? h('div', { class: 'hero-stats' }, stats.map(([n, l]) => h('div', null, h('b', fmtNum(n)), h('span', l)))) : null),
-    h('div', { class: 'ladder-card' }, h('h2', 'Classement en direct', h('a', { class: 'small', href: '#/classements' }, 'Détails')), top.length ? h('p', { class: 'small' }, `${top.length} joueur(s) affiché(s) ci-dessus.`) : emptyState('Aucun joueur public', 'Le classement se remplira avec les profils du club.'))));
+    h('div', { class: 'ladder-card' }, h('h2', 'Classement en direct', h('a', { class: 'small', href: '#/classements' }, 'Tout voir')), ladder(top.slice(0, 5)))));
 
-  const rankingPanel = h('section', { class: 'section home-ranking-first' }, h('div', { class: 'wrap' },
-    h('div', { class: 'section-head' }, h('div', null, h('span', { class: 'rank-eyebrow' }, 'POLYCHESS / CLASSEMENT'), h('h2', 'Les joueurs du club')), h('a', { class: 'btn sm', href: '#/classements' }, 'Voir tous les classements')),
-    top.length ? ladder(top) : emptyState('Le classement arrive bientôt', 'Les profils publics apparaîtront ici dès leur création.')));
-
-  return h('div', null, rankingPanel, hero,
+  return h('div', null, hero,
     section('Prochains tournois', tournaments.length ? h('ul', { class: 'fixtures' }, tournaments.map(fixture)) : emptyState('Aucun tournoi annoncé', 'Le prochain rendez-vous sera publié ici.'), h('a', { href: '#/tournois' }, 'Tous les tournois')),
     news.length ? section('Actualités', h('div', null, news.map(newsItem)), h('a', { href: '#/actualites' }, 'Toutes les actualités')) : null,
     sponsors.length ? section('Ils soutiennent le club', h('div', { class: 'sponsors' }, sponsors.map((s) => {

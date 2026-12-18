@@ -20,6 +20,7 @@ export function toAppError(e) {
 }
 
 const need = (cond, msg) => { if (!cond) throw new AppError(400, 'requete_invalide', msg); };
+const COOLDOWN_VERIFY_MS = 15_000;
 const COOLDOWN_SYNC_MS = 120_000;
 
 export async function playerAction({ action, params = {}, userId }, { store, connectors, now = Date.now }) {
@@ -35,13 +36,21 @@ export async function playerAction({ action, params = {}, userId }, { store, con
     need(PLATFORMS.includes(params.platform), 'Plateforme inconnue.');
     const username = String(params.username ?? '').trim();
     await store.rpc('account_link_precheck', { p_player: player.id, p_platform: params.platform, p_username: username });
-    // Aucun code ni preuve de propriété : on associe directement le pseudonyme fourni.
-    // La synchronisation initiale tentera ensuite de récupérer les classements publics.
-    const linked = await store.rpc('account_link', { p_player: player.id, p_platform: params.platform, p_username: username, p_uid: null, p_canonical: username });
+    const profile = await readProfile(connectors, params.platform, username);
+    if (!profile) throw new AppError(404, 'introuvable', `Ce compte n'existe pas sur ${PLATFORM_LABEL[params.platform]}.`);
+    const linked = await store.rpc('account_link', { p_player: player.id, p_platform: params.platform, p_username: username, p_uid: profile.uid, p_canonical: profile.username });
     let initialImport;
-    try { initialImport = await syncAccount(linked.accountId, { store, connectors }); }
+    try { initialImport = await syncAccount(linked.accountId, { store, connectors, knownProfile: profile }); }
     catch (e) { initialImport = { synced: false, error: toAppError(e).message }; }
     return { ...linked, initialImport };
+  }
+
+  if (action === 'verify') {
+    const acc = await ownAccount(params.accountId);
+    if (acc.last_checked_at && now() - Date.parse(acc.last_checked_at) < COOLDOWN_VERIFY_MS) throw new AppError(429, 'trop_de_requetes', 'Patientez quelques secondes avant de relancer la vérification.');
+    const profile = await readProfile(connectors, acc.platform, acc.username);
+    if (!profile) throw new AppError(404, 'introuvable', `Ce compte n'existe plus sur ${PLATFORM_LABEL[acc.platform]}.`);
+    return store.rpc('account_verify_apply', { p_player: player.id, p_account: acc.id, p_profile: { uid: profile.uid, username: profile.username, status: profile.status, proofText: String(profile.proofText ?? '').slice(0, 2000) } });
   }
 
   if (action === 'sync') {

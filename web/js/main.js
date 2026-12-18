@@ -40,6 +40,8 @@ const toggle = document.querySelector('.nav-toggle');
 function closeNav({ restoreFocus = false } = {}) {
   navEl.classList.remove('open');
   toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-label', 'Ouvrir le menu principal');
+  toggle.textContent = 'Menu';
   if (restoreFocus) toggle.focus();
 }
 function renderNav() {
@@ -59,8 +61,13 @@ function renderNav() {
 toggle.addEventListener('click', () => {
   const open = navEl.classList.toggle('open');
   toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Fermer le menu principal' : 'Ouvrir le menu principal');
+  toggle.textContent = open ? 'Fermer' : 'Menu';
 });
 navEl.addEventListener('click', (e) => { if (e.target.closest('a')) closeNav(); });
+document.addEventListener('pointerdown', (e) => {
+  if (navEl.classList.contains('open') && !navEl.contains(e.target) && !toggle.contains(e.target)) closeNav();
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && navEl.classList.contains('open')) closeNav({ restoreFocus: true });
 });

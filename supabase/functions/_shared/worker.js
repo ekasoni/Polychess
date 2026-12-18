@@ -14,11 +14,11 @@ export async function readProfile(connectors, platform, username) {
 }
 
 /** Profil -> Elo -> enregistrement. Retourne un résumé (jamais d'exception pour un compte introuvable ou fermé). */
-export async function syncAccount(accountId, { store, connectors }) {
+export async function syncAccount(accountId, { store, connectors, knownProfile = null }) {
   const acc = await store.getAccount(accountId);
   if (!acc || acc.status === 'revoked') return { skipped: true };
   const conn = connectors[acc.platform];
-  const profile = await readProfile(connectors, acc.platform, acc.username);
+  const profile = knownProfile ?? await readProfile(connectors, acc.platform, acc.username);
   const check = await store.rpc('account_profile_check', { p_account: acc.id, p_profile: profile ? publicProfile(profile) : null });
   if (check !== 'ok') return { check };
   const ratings = await conn.fetchRatings(acc.username, profile);
