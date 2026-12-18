@@ -3,7 +3,7 @@ import { q, db, rpc, fn } from '../api.js';
 import { wrap, pageHead } from '../pages/_common.js';
 
 export default async function page() {
-  const root = wrap(pageHead('Comptes de jeu', 'Connectez vos identifiants publics Chess.com et Lichess pour importer vos classements Bullet, Blitz et Rapide.'));
+  const root = wrap(pageHead('Mes comptes Chess.com et Lichess', 'Ajoutez vos pseudos publics pour importer vos cotes et apparaître dans les classements.'), h('a', { class: 'small', href: '#/mon-espace' }, '← Retour à Mon espace'));
   const body = h('div', { class: 'stack' }); root.append(body);
   async function render() {
     const accounts = await rpc('my_accounts');
@@ -21,7 +21,8 @@ export default async function page() {
         refresh();
       }
     } },
-      h('h2', 'Ajouter un compte'), h('p', 'Vous pouvez associer un compte Chess.com, un compte Lichess ou les deux. Saisissez votre nom d’utilisateur public : aucun mot de passe ni code de vérification ne sont nécessaires.'),
+      h('h2', 'Ajouter un compte'),
+      h('p', { class: 'small' }, 'Choisissez Chess.com ou Lichess, puis saisissez votre pseudo public. Aucun mot de passe ni code n’est nécessaire pour importer les cotes publiques.'),
       h('div', { class: 'form-grid' },
         field({ label: 'Plateforme', name: 'platform', type: 'select', options: [{ value: 'chesscom', label: '♟ Chess.com' }, { value: 'lichess', label: '♞ Lichess.org' }], required: true }),
         field({ label: 'Nom d’utilisateur', name: 'username', required: true, maxlength: 40, placeholder: 'Votre identifiant public' })),
@@ -34,7 +35,7 @@ export default async function page() {
       actions.append(h('button', { class: 'btn danger sm', type: 'button', onclick: async () => { if (!(await confirmDialog(`Retirer le compte ${PLATFORM[a.platform]} « ${a.username} » ? Il disparaîtra des classements.`, { confirmLabel: 'Retirer', danger: true }))) return; const r = await busy(null, () => rpc('unlink_account', { p_account: a.id }), { success: 'Compte retiré.' }); if (r !== undefined) refresh(); } }, 'Retirer'));
       return h('div', { class: 'panel stack' },
         h('div', { class: 'row' }, h('strong', `${PLATFORM[a.platform]} — ${a.username}`), badge(ACCOUNT_STATUS, a.status), h('span', { class: 'small', style: { color: 'var(--dim)' } }, a.last_checked_at ? `contrôlé ${fmtRelative(a.last_checked_at)}` : '')),
-          a.last_error ? h('div', { class: 'alert warn' }, a.last_error) : null,
+        a.last_error ? h('div', { class: 'alert warn' }, a.last_error) : null,
         mine.length ? h('div', { class: 'rating-grid' }, mine.map((r) => h('div', { class: 'rating-box' }, h('div', { class: 'k' }, CATEGORY[r.category]), h('div', { class: 'v' }, fmtRating(r.rating))))) : null, actions);
     });
     body.replaceChildren(h('div', { class: 'account-platforms' }, h('a', { href: 'https://www.chess.com/member', target: '_blank', rel: 'noopener noreferrer' }, 'Chess.com'), h('a', { href: 'https://lichess.org/@/me', target: '_blank', rel: 'noopener noreferrer' }, 'Lichess.org')), ...(cards.length ? cards : [emptyState('Aucun compte associé', 'Ajoutez votre identifiant Chess.com ou Lichess ci-dessus pour être classé.')]), link);

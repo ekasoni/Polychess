@@ -1,6 +1,7 @@
 import { h, segmented, loading, errorBox, CATEGORY, fmtMonth, fmtRating, fmtNum, avatar } from '../ui.js';
 import { q, db, rpc } from '../api.js';
 import { pageHead, wrap } from './_common.js';
+import { countryLabel } from '../countries.js';
 
 const SCOPES = [['reference', 'Général'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['competitif', 'Club'], ['progression', 'Progression']];
 const CATS = [['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapide']];
@@ -8,13 +9,6 @@ const SOURCE_LABELS = {
   multi: 'Chess.com + Lichess', both: 'Chess.com + Lichess',
   chesscom: 'Chess.com', lichess: 'Lichess', competitif: 'Classement du club', progression: 'Progression du mois',
 };
-
-function countryLabel(value) {
-  const code = String(value ?? '').toUpperCase();
-  if (!/^[A-Z]{2}$/.test(code)) return '';
-  try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(code) || code; }
-  catch { return code; }
-}
 
 function signedElo(value) {
   if (value == null || !Number.isFinite(Number(value))) return '—';

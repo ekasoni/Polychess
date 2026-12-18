@@ -1,5 +1,6 @@
 import { h, avatar, badge, modal, field, readForm, busy, toast, promptDialog, confirmDialog, dataTable, loading, errorBox, imageField, ACCOUNT_STATUS, PLATFORM, MEMBER_CATEGORY, fmtDate } from '../ui.js';
 import { q, db, rpc, fn } from '../api.js';
+import { countryOptions } from '../countries.js';
 
 const STATUS = { active: ['Actif', 'ok'], suspended: ['Suspendu', 'bad'], inactive: ['Inactif', ''] };
 
@@ -19,7 +20,7 @@ export default async () => {
       { label: '', render: (p) => h('button', { class: 'btn ghost sm', type: 'button', onclick: () => detail(p) }, 'Gérer') }] }));
   };
   function edit(p) {
-    const f = h('form', { class: 'form-grid' }, field({ label: 'Nom affiché', name: 'display_name', value: p?.display_name ?? '', required: true }), field({ label: 'Pays', name: 'country', value: p?.country ?? '' }),
+    const f = h('form', { class: 'form-grid' }, field({ label: 'Nom affiché', name: 'display_name', value: p?.display_name ?? '', required: true }), field({ label: 'Pays', name: 'country', type: 'select', value: p?.country ?? '', options: countryOptions(p?.country ?? '') }),
       field({ label: 'Catégorie', name: 'category', type: 'select', value: p?.category ?? 'Loisir', options: MEMBER_CATEGORY }), field({ label: 'Visible publiquement', name: 'is_public', type: 'checkbox', value: p?.is_public ?? true }),
       field({ label: 'Présentation', name: 'bio', type: 'textarea', rows: 3, value: p?.bio ?? '', wide: true }), h('div', { class: 'wide' }, imageField({ label: 'Photo', name: 'photo', value: p?.photo ?? '', folder: 'players', maxSide: 640 })),
       ...(p ? [] : [field({ label: 'E-mail (privé)', name: 'email', type: 'email', hint: 'Sert à rattacher la fiche quand le membre crée son compte avec cette adresse.' }), field({ label: 'Téléphone (privé)', name: 'phone' })]));

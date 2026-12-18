@@ -1,5 +1,5 @@
 import { h, link, fmtNum, emptyState } from '../ui.js';
-import { q, db, rpc, siteSettings, mediaUrl } from '../api.js';
+import { q, db, rpc, siteSettings, mediaUrl, state } from '../api.js';
 import { ladder, fixture, newsItem, section, publishedNews, rankingRows } from './_common.js';
 
 export default async () => {
@@ -18,12 +18,14 @@ export default async () => {
   const rankedTop = Array.isArray(topResult) ? topResult : [];
   const top = rankedTop.length ? rankedTop : await q(db.from('players').select('id,display_name,country,photo,is_demo').eq('is_public', true).eq('status', 'active').eq('is_demo', false).order('display_name').limit(8)).then((players) => players.map((p, i) => ({ rank: i + 1, player_id: p.id, name: p.display_name, country: p.country, photo: p.photo, rating: null, games: 0, provisional: false, stale: false }))).catch(() => []);
   const stats = [[counts[0], 'joueurs'], [counts[2], 'comptes associés'], [counts[1], 'tournois terminés']].filter(([n]) => n != null);
+  const accountTarget = state.player ? '/mon-espace/comptes' : '/mon-espace';
+  const accountLabel = state.player ? 'Gérer mes comptes' : 'Associer Chess.com / Lichess';
 
   const hero = h('div', { class: 'hero' }, h('div', { class: 'wrap' },
     h('div', null,
       h('h1', site.hero_title || 'Jouez. Progressez. Rivalisez.'),
       h('p', { class: 'lead' }, site.hero_subtitle || 'Le club d\'échecs de la Faculté Polytechnique de l\'UNIKIN : classements en direct, tournois et progression de chaque joueur.'),
-      h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/tournois' }, 'Voir les tournois'), h('a', { class: 'btn ghost', href: '#/connexion' }, 'Rejoindre le club')),
+      h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/tournois' }, 'Voir les tournois'), h('a', { class: 'btn ghost', href: '#/connexion' }, 'Rejoindre le club'), h('a', { class: 'btn ghost', href: `#${accountTarget}` }, accountLabel)),
       stats.length ? h('div', { class: 'hero-stats' }, stats.map(([n, l]) => h('div', null, h('b', fmtNum(n)), h('span', l)))) : null),
     h('div', { class: 'ladder-card' }, h('h2', 'Classement en direct', h('a', { class: 'small', href: '#/classements' }, 'Détails')), top.length ? h('p', { class: 'small' }, `${top.length} joueur(s) affiché(s) ci-dessus.`) : emptyState('Aucun joueur public', 'Le classement se remplira avec les profils du club.'))));
 

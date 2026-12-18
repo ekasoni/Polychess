@@ -1,5 +1,6 @@
 import { h, avatar, badge, field, readForm, imageField, busy, toast, emptyState, fmtRating, fmtDate, CATEGORY, PLATFORM, T_STATUS, link } from '../ui.js';
 import { q, db, rpc, state, refreshState } from '../api.js';
+import { countryOptions } from '../countries.js';
 import { navigate } from '../router.js';
 import { wrap, pageHead } from '../pages/_common.js';
 
@@ -13,14 +14,15 @@ const countryCode = (value) => {
   const raw = String(value).trim().toUpperCase();
   if (COUNTRY_CODES.includes(raw)) return raw;
   const aliases = { 'RDC': 'CD', 'REPUBLIQUE DEMOCRATIQUE DU CONGO': 'CD', 'CONGO-KINSHASA': 'CD', 'ETATS-UNIS': 'US', 'ROYAUME-UNI': 'GB' };
-  if (aliases[raw.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')]) return aliases[raw.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')];
+  if (aliases[raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '')]) return aliases[raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '')];
   return COUNTRY_CODES.find((code) => regionNames.of(code)?.toLowerCase() === String(value).trim().toLowerCase()) ?? '';
 };
 
 export default async () => {
   if (!state.player) {
     const input = field({ label: 'Nom affiché', name: 'name', value: state.user?.user_metadata?.display_name ?? '', hint: 'Si le club a déjà une fiche à votre adresse e-mail confirmée, elle sera rattachée automatiquement.', maxlength: 60 });
-    const form = h('form', { onsubmit: async (e) => { e.preventDefault(); const btn = form.querySelector('button'); const ok = await busy(btn, () => rpc('claim_profile', { p_display_name: readForm(form).name }), { success: 'Profil créé.' }); if (ok) { await refreshState(); navigate('/mon-espace'); } } }, input, h('div', { class: 'form-actions' }, h('button', { class: 'btn', type: 'submit' }, 'Créer mon profil joueur')));
+    const country = field({ label: 'Pays', name: 'country', type: 'select', options: countryOptions(), required: true });
+    const form = h('form', { onsubmit: async (e) => { e.preventDefault(); const v = readForm(form); const btn = form.querySelector('button'); const ok = await busy(btn, async () => { await rpc('claim_profile', { p_display_name: v.name }); await q(db.from('players').update({ country: v.country }).eq('user_id', state.user.id).select('id')); await refreshState(); return true; }, { success: 'Profil créé.' }); if (ok) navigate('/mon-espace'); } }, h('div', { class: 'form-grid' }, input, country), h('div', { class: 'form-actions' }, h('button', { class: 'btn', type: 'submit' }, 'Créer mon profil joueur')));
     return wrap(pageHead('Mon espace', 'Une dernière étape pour apparaître dans les classements.'), h('div', { class: 'panel', style: { maxWidth: '560px' } }, form));
   }
   const p = state.player;
@@ -34,8 +36,8 @@ export default async () => {
   const e = elig[0];
   const [sl, st] = STATUS[p.status] ?? [p.status, ''];
   const selectedCountry = countryCode(p.country);
-  const countryOptions = [...COUNTRY_OPTIONS];
-  if (p.country && !selectedCountry) countryOptions.push({ value: p.country, label: `🌐  ${p.country} (ancienne valeur)` });
+  const profileCountryOptions = [...COUNTRY_OPTIONS];
+  if (p.country && !selectedCountry) profileCountryOptions.push({ value: p.country, label: `🌐  ${p.country} (ancienne valeur)` });
 
   const form = h('form', { onsubmit: async (ev) => {
     ev.preventDefault(); const v = readForm(form);
@@ -44,7 +46,7 @@ export default async () => {
     if (r) await refreshState();
   } }, h('div', { class: 'form-grid' },
     field({ label: 'Nom affiché', name: 'display_name', value: p.display_name, required: true, maxlength: 60 }),
-    field({ label: 'Pays', name: 'country', type: 'select', options: countryOptions, value: selectedCountry || (p.country ?? ''), hint: 'Choisissez votre pays : le drapeau est affiché dans la liste.' }),
+    field({ label: 'Pays', name: 'country', type: 'select', options: profileCountryOptions, value: selectedCountry || (p.country ?? ''), hint: 'Choisissez votre pays : le drapeau est affiché dans la liste.' }),
     field({ label: 'Présentation', name: 'bio', type: 'textarea', value: p.bio ?? '', rows: 4, wide: true, maxlength: 600 }),
     h('div', { class: 'wide' }, imageField({ label: 'Photo', name: 'photo', value: p.photo ?? '', folder: 'avatars', maxSide: 640 })),
     field({ label: 'Afficher mon profil dans les classements et la liste des joueurs', name: 'is_public', type: 'checkbox', value: p.is_public, wide: true })),

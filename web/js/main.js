@@ -50,7 +50,7 @@ function renderNav() {
     ...(state.user && state.player ? [h('a', { href: '#/mon-espace/comptes', 'aria-current': path === '/mon-espace/comptes' ? 'page' : null }, 'Comptes Chess.com / Lichess')] : []),
     ...(state.admin ? [h('a', { href: '#/admin', 'aria-current': path.startsWith('/admin') ? 'page' : null }, 'Admin')] : []),
     state.user
-      ? h('a', { class: 'btn sm', href: '#/mon-espace' }, state.unread ? `Mon espace (${state.unread})` : 'Mon espace')
+      ? h('a', { class: 'btn sm', href: state.player ? '#/mon-espace/comptes' : '#/mon-espace' }, state.player ? 'Mes comptes' : (state.unread ? `Mon espace (${state.unread})` : 'Mon espace'))
       : h('a', { class: 'btn sm', href: '#/connexion' }, 'Se connecter'),
     state.user ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await signOut(); toast('Vous êtes déconnecté.'); navigate('/'); } }, 'Déconnexion') : null,
   ].filter(Boolean));

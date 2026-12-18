@@ -1,6 +1,7 @@
 import { h, link, avatar, badge, fmtDate, fmtRating, fmtNum, CATEGORY, PLATFORM, ACCOUNT_STATUS, emptyState, T_STATUS, AWARD } from '../ui.js';
 import { q, db, rpc } from '../api.js';
 import { wrap, pageHead } from './_common.js';
+import { countryLabel } from '../countries.js';
 
 function svgSpark(points) {
   if (points.length < 2) return null;
@@ -37,7 +38,7 @@ export default async ({ params }) => {
 
   return wrap(
     h('div', { class: 'profile-head' }, avatar({ photo: p.photo, name: p.display_name }, 'lg'),
-      h('div', null, h('h1', { style: { marginBottom: '4px' } }, p.display_name), h('div', { class: 'row' }, p.category ? h('span', { class: 'badge gold' }, p.category) : null, p.country ? h('span', { class: 'badge' }, p.country) : null, p.is_demo ? h('span', { class: 'badge warn' }, 'Profil de démonstration') : null),
+      h('div', null, h('h1', { style: { marginBottom: '4px' } }, p.display_name), h('div', { class: 'row' }, p.category ? h('span', { class: 'badge gold' }, p.category) : null, p.country ? h('span', { class: 'badge' }, countryLabel(p.country)) : null, p.is_demo ? h('span', { class: 'badge warn' }, 'Profil de démonstration') : null),
         p.joined_at ? h('p', { class: 'small', style: { color: 'var(--dim)' } }, `Membre depuis ${fmtDate(p.joined_at)}`) : null)),
     p.bio ? h('div', { class: 'prose' }, h('p', p.bio)) : null,
     h('h2', 'Classements'), cats.length ? h('div', { class: 'rating-grid' }, cats) : emptyState('Pas encore classé', 'Ce joueur n\'a pas encore de compte Chess.com ou Lichess vérifié.'),
