@@ -4,8 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PolyChess — Club d'échecs de l'UNIKIN</title>
-  <meta name="description" content="PolyChess Kinshasa : le club d'échecs de la Faculté Polytechnique. Classements, tournois, actualités et profils des joueurs.">
+  <meta name="description" content="PolyChess Kinshasa : le club d'échecs de la Faculté Polytechnique de l'UNIKIN. Classements, tournois, actualités et profils des joueurs.">
   <meta name="theme-color" content="#0c0b09">
+  <meta name="color-scheme" content="dark light">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_CD">
+  <meta property="og:site_name" content="PolyChess">
+  <meta property="og:title" content="PolyChess — Club d'échecs de l'UNIKIN">
+  <meta property="og:description" content="Classements, tournois et vie du club d'échecs de la Faculté Polytechnique de l'UNIKIN à Kinshasa.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -15,6 +21,7 @@
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/player.css">
   <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/polish.css">
 </head>
 <body>
   <a class="skip" href="#app">Aller au contenu</a>
@@ -25,6 +32,7 @@
       <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
     </div>
   </header>
+  <div id="connection-status" class="connection-banner" role="status" aria-live="polite" hidden></div>
   <main id="app" tabindex="-1"></main>
   <footer class="site-footer">
     <div class="wrap">
