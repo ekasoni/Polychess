@@ -35,9 +35,9 @@ export async function playerAction({ action, params = {}, userId }, { store, con
     need(PLATFORMS.includes(params.platform), 'Plateforme inconnue.');
     const username = String(params.username ?? '').trim();
     await store.rpc('account_link_precheck', { p_player: player.id, p_platform: params.platform, p_username: username });
-    const profile = await readProfile(connectors, params.platform, username);
-    if (!profile) throw new AppError(404, 'introuvable', `Ce compte n'existe pas sur ${PLATFORM_LABEL[params.platform]}.`);
-    const linked = await store.rpc('account_link', { p_player: player.id, p_platform: params.platform, p_username: username, p_uid: profile.uid, p_canonical: profile.username });
+    // Aucun code ni preuve de propriété : on associe directement le pseudonyme fourni.
+    // La synchronisation initiale tentera ensuite de récupérer les classements publics.
+    const linked = await store.rpc('account_link', { p_player: player.id, p_platform: params.platform, p_username: username, p_uid: null, p_canonical: username });
     let initialImport;
     try { initialImport = await syncAccount(linked.accountId, { store, connectors }); }
     catch (e) { initialImport = { synced: false, error: toAppError(e).message }; }
