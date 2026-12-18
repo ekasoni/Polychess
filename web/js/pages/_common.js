@@ -11,11 +11,11 @@ export const sourceLabel = (s) => SOURCE[s] ?? s ?? '';
 
 /** Échelle de classement (liste ordonnée) à partir des lignes de rankings(). */
 export function ladder(rows, { showGain = false } = {}) {
-  if (!rows?.length) return emptyState('Pas encore de classement', 'Les joueurs apparaissent ici dès qu\'un compte Chess.com ou Lichess est vérifié.');
+  if (!rows?.length) return emptyState('Pas encore de classement', 'Les joueurs apparaîtront dès que leurs premières cotes publiques seront importées.');
   return h('ol', { class: 'ladder' }, rows.map((r) => h('li', null,
     h('span', { class: 'pos' }, r.rank),
     h('a', { class: 'who', href: `#/joueurs/${r.player_id}` }, avatar(r), h('span', r.name)),
-    h('div', { class: 'elo' }, fmtRating(r.rating), h('small', showGain && r.gain != null ? `${r.gain > 0 ? '+' : ''}${Math.round(r.gain)} sur la période` : (r.provisional ? 'provisoire' : r.stale ? 'à actualiser' : `${r.games ?? 0} parties`))))));
+    h('div', { class: 'elo' }, fmtRating(r.rating), h('small', showGain && r.gain != null ? `${r.gain > 0 ? '+' : ''}${Math.round(r.gain)} sur la période` : (r.rating == null ? 'En attente de cote' : r.provisional ? 'provisoire' : r.stale ? 'à actualiser' : `${r.games ?? 0} parties`))))));
 }
 
 export function fixture(t) {
