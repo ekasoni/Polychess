@@ -33,6 +33,12 @@ function playerRow(player, { scope, showGain }) {
   const meta = [country, source].filter(Boolean).join(' · ');
   const rank = Number(player.rank);
   const rankClass = rank <= 3 ? ` rank-line--top rank-line--${rank}` : '';
+  const previousRank = Number(player.previous_rank);
+  const movement = Number.isInteger(previousRank) && previousRank > 0
+    ? previousRank - rank
+    : player.history_available && player.rating != null ? null : 0;
+  const movementLabel = movement === null ? 'Nouveau' : movement > 0 ? `▲ ${movement}` : movement < 0 ? `▼ ${Math.abs(movement)}` : '—';
+  const movementClass = movement === null ? 'rank-movement--new' : movement > 0 ? 'rank-movement--up' : movement < 0 ? 'rank-movement--down' : 'rank-movement--flat';
   const identity = h('a', { class: 'rank-player', href: `#/joueurs/${encodeURIComponent(player.player_id)}` },
     avatar(player),
     h('span', { class: 'rank-player-copy' }, h('strong', player.name), h('small', meta || 'Joueur PolyChess')));
@@ -62,7 +68,10 @@ function playerRow(player, { scope, showGain }) {
   }
 
   return h('tr', { class: `rank-line${rankClass}` },
-    h('td', { class: 'rank-position-cell' }, h('span', { class: 'rank-position', 'aria-label': `Rang ${rank}` }, String(rank).padStart(2, '0'))),
+    h('td', { class: 'rank-position-cell' },
+      h('div', { class: 'rank-position-wrap' },
+        h('span', { class: 'rank-position', 'aria-label': `Rang ${rank}` }, String(rank).padStart(2, '0')),
+        h('span', { class: `rank-movement ${movementClass}`, 'aria-label': movement === null ? 'Nouvel entrant' : movement > 0 ? `A gagné ${movement} places` : movement < 0 ? `A perdu ${Math.abs(movement)} places` : 'Position stable' }, movementLabel))),
     h('td', { class: 'rank-player-cell' }, identity),
     h('td', { class: 'rank-rating-cell n' }, h('strong', fmtRating(player.rating)),
       showGain ? h('small', `Départ ${fmtRating(player.start_rating)}`) : null),
@@ -126,6 +135,15 @@ export default ({ query }) => {
         rows = players.map((p, i) => ({ rank: i + 1, player_id: p.id, name: p.display_name, country: p.country, photo: p.photo, is_demo: p.is_demo, rating: null, source: null, provisional: false, stale: false, games: 0 }));
         rosterFallback = rows.length > 0;
       }
+      if (st.scope === 'reference') {
+        try {
+          const movements = await rpc('ranking_movements', { p_category: st.category });
+          const byPlayer = new Map((Array.isArray(movements) ? movements : []).map((item) => [item.player_id, item]));
+          rows = rows.map((player) => ({ ...player, ...(byPlayer.get(player.player_id) ?? {}) }));
+        } catch {
+          rows = rows.map((player) => ({ ...player, history_available: false }));
+        }
+      }
       const showGain = st.scope === 'progression';
       renderOverview(rows, month);
       note.textContent = rosterFallback
@@ -133,7 +151,7 @@ export default ({ query }) => {
         : showGain
         ? `Écart entre la cote de départ et la cote atteinte en ${fmtMonth(month)} ; seuls les joueurs qualifiés apparaissent si le filtre est activé.`
         : st.scope === 'reference'
-          ? 'La cote générale combine Chess.com et Lichess lorsqu’ils sont associés ; une seule source est signalée comme provisoire.'
+          ? 'Les flèches indiquent les places gagnées ou perdues depuis le dernier relevé du mois précédent. « Nouveau » signale une première apparition dans le classement historique. La cote combine Chess.com et Lichess lorsqu’ils sont associés.'
           : st.scope === 'competitif'
             ? 'Elo calculé à partir des résultats validés des tournois en ligne du club.'
             : `Cotes issues des comptes ${SOURCE_LABELS[st.scope] ?? st.scope} associés aux profils publics.`;
