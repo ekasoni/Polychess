@@ -353,3 +353,17 @@ pre.json { background: var(--slate); padding: 12px; border-radius: var(--radius)
 
 .brand { flex: none; }
 .admin-main h2 { margin-top: 28px; }
+
+
+/* Indicateurs de mouvement du classement — repère inspiré du classement FIFA */
+.rank-position-wrap { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.rank-movement { display: inline-flex; align-items: center; min-width: 34px; font: 750 .78rem/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.rank-movement--up { color: var(--ok); }
+.rank-movement--down { color: var(--bad); }
+.rank-movement--flat { color: var(--dim); }
+.rank-movement--new { color: var(--gold); font-size: .68rem; letter-spacing: .02em; }
+@media (max-width: 600px) {
+  .rank-position-wrap { gap: 5px; }
+  .rank-movement { min-width: 28px; font-size: .72rem; }
+  .rank-movement--new { font-size: .62rem; }
+}
