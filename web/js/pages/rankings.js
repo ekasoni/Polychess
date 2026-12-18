@@ -1,5 +1,5 @@
 import { h, segmented, loading, errorBox, CATEGORY, fmtMonth, fmtRating, fmtNum, avatar } from '../ui.js';
-import { rpc } from '../api.js';
+import { q, db, rpc } from '../api.js';
 import { pageHead, wrap } from './_common.js';
 
 const SCOPES = [['reference', 'Général'], ['chesscom', 'Chess.com'], ['lichess', 'Lichess'], ['competitif', 'Club'], ['progression', 'Progression']];
@@ -51,6 +51,8 @@ function playerRow(player, { scope, showGain }) {
     detail = h('div', { class: 'rank-detail' },
       h('strong', `${points} point${Number(player.points) === 1 ? '' : 's'}`),
       h('small', `${fmtNum(games)} partie${games === 1 ? '' : 's'} validée${games === 1 ? '' : 's'}`));
+  } else if (player.rating == null) {
+    detail = h('span', { class: 'rank-tag rank-tag--soft' }, 'En attente de cote');
   } else if (player.stale) {
     detail = h('span', { class: 'rank-tag rank-tag--warn' }, 'À actualiser');
   } else if (player.provisional) {
@@ -117,10 +119,18 @@ export default ({ query }) => {
       const args = { p_scope: st.scope, p_category: st.category, p_eligible_only: st.eligible, p_limit: 100 };
       if (st.scope === 'progression') args.p_month = month;
       const result = await rpc('rankings', args);
-      const rows = (Array.isArray(result) ? result : []).filter((player) => !player.is_demo);
+      let rows = (Array.isArray(result) ? result : []).filter((player) => !player.is_demo);
+      let rosterFallback = false;
+      if (!rows.length && st.scope === 'reference' && !st.eligible) {
+        const players = await q(db.from('players').select('id,display_name,country,photo,is_demo').eq('is_public', true).eq('status', 'active').eq('is_demo', false).order('display_name').limit(100));
+        rows = players.map((p, i) => ({ rank: i + 1, player_id: p.id, name: p.display_name, country: p.country, photo: p.photo, is_demo: p.is_demo, rating: null, source: null, provisional: false, stale: false, games: 0 }));
+        rosterFallback = rows.length > 0;
+      }
       const showGain = st.scope === 'progression';
       renderOverview(rows, month);
-      note.textContent = showGain
+      note.textContent = rosterFallback
+        ? 'Aucune cote Elo importée pour le moment. Les profils publics sont affichés sans leur attribuer de classement fictif.'
+        : showGain
         ? `Écart entre la cote de départ et la cote atteinte en ${fmtMonth(month)} ; seuls les joueurs qualifiés apparaissent si le filtre est activé.`
         : st.scope === 'reference'
           ? 'La cote générale combine Chess.com et Lichess lorsqu’ils sont associés ; une seule source est signalée comme provisoire.'
