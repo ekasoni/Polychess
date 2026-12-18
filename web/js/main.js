@@ -47,6 +47,7 @@ function renderNav() {
   const active = (p) => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`));
   navEl.replaceChildren(...[
     ...NAV.map(([p, label]) => h('a', { href: `#${p}`, 'aria-current': active(p) ? 'page' : null }, label)),
+    ...(state.user && state.player ? [h('a', { href: '#/mon-espace/comptes', 'aria-current': path === '/mon-espace/comptes' ? 'page' : null }, 'Comptes Chess.com / Lichess')] : []),
     ...(state.admin ? [h('a', { href: '#/admin', 'aria-current': path.startsWith('/admin') ? 'page' : null }, 'Admin')] : []),
     state.user
       ? h('a', { class: 'btn sm', href: '#/mon-espace' }, state.unread ? `Mon espace (${state.unread})` : 'Mon espace')
