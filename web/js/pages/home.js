@@ -15,7 +15,8 @@ export default async () => {
       db.from('external_accounts').select('id', { count: 'exact', head: true }).eq('status', 'verified'),
     ]).then(([a, b, c]) => [a.count, b.count, c.count]).catch(() => [null, null, null]),
   ]);
-  const top = topResult.length ? topResult : await q(db.from('players').select('id,display_name,country,photo,is_demo').eq('is_public', true).eq('status', 'active').eq('is_demo', false).order('display_name').limit(8)).then((players) => players.map((p, i) => ({ rank: i + 1, player_id: p.id, name: p.display_name, country: p.country, photo: p.photo, rating: null, games: 0, provisional: false, stale: false }))).catch(() => []);
+  const rankedTop = Array.isArray(topResult) ? topResult : [];
+  const top = rankedTop.length ? rankedTop : await q(db.from('players').select('id,display_name,country,photo,is_demo').eq('is_public', true).eq('status', 'active').eq('is_demo', false).order('display_name').limit(8)).then((players) => players.map((p, i) => ({ rank: i + 1, player_id: p.id, name: p.display_name, country: p.country, photo: p.photo, rating: null, games: 0, provisional: false, stale: false }))).catch(() => []);
   const stats = [[counts[0], 'joueurs'], [counts[2], 'comptes associés'], [counts[1], 'tournois terminés']].filter(([n]) => n != null);
 
   const hero = h('div', { class: 'hero' }, h('div', { class: 'wrap' },
