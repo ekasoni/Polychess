@@ -12,6 +12,8 @@ const countryCode = (value) => {
   if (!value) return '';
   const raw = String(value).trim().toUpperCase();
   if (COUNTRY_CODES.includes(raw)) return raw;
+  const aliases = { 'RDC': 'CD', 'REPUBLIQUE DEMOCRATIQUE DU CONGO': 'CD', 'CONGO-KINSHASA': 'CD', 'ETATS-UNIS': 'US', 'ROYAUME-UNI': 'GB' };
+  if (aliases[raw.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')]) return aliases[raw.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')];
   return COUNTRY_CODES.find((code) => regionNames.of(code)?.toLowerCase() === String(value).trim().toLowerCase()) ?? '';
 };
 
