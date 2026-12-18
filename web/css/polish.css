@@ -1,0 +1,35 @@
+/* PolyChess — finition responsive, accessibilité et états réseau */
+:root { --header-height: 64px; }
+html { scroll-padding-top: calc(var(--header-height) + 16px); }
+body { padding-bottom: env(safe-area-inset-bottom); }
+.site-header { padding-top: env(safe-area-inset-top); }
+.site-header .wrap { min-height: var(--header-height); }
+.nav a, .nav button, .nav-toggle, .btn { touch-action: manipulation; }
+.nav a:focus-visible, .nav-toggle:focus-visible { outline-offset: 3px; }
+.nav-toggle { min-width: 44px; min-height: 44px; }
+@media (max-width: 1120px) {
+  .nav { top: calc(var(--header-height) + env(safe-area-inset-top)); max-height: calc(100dvh - var(--header-height) - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
+  .nav a { min-height: 44px; display: flex; align-items: center; }
+}
+@media (max-width: 600px) {
+  :root { --gutter: 18px; }
+  .section { padding-block: 36px; }
+  .hero .wrap { gap: 28px; padding-block: 42px; }
+  .hero-stats { gap: 18px 24px; }
+  .hero-stats b { font-size: 1.55rem; }
+  .panel { padding: 16px; }
+  .site-footer { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .form-actions > .btn { flex: 1 1 auto; }
+}
+.connection-banner {
+  position: relative; z-index: 40; padding: 9px var(--gutter);
+  background: var(--warn); color: #17130b; text-align: center;
+  font-size: .9rem; font-weight: 650;
+}
+.connection-banner[hidden] { display: none; }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--gold-hi); outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+}
