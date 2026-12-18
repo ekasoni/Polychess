@@ -22,7 +22,6 @@ const P = (file) => () => import(`./pages/${file}.js`);
 ].forEach(addRoute);
 playerRoutes.forEach(addRoute);
 
-// Gabarit d'administration : menu latéral + contenu.
 function adminLayout(node) {
   const { path } = currentRoute();
   const groups = [...new Set(adminRoutes.filter((r) => r.group).map((r) => r.group))];
@@ -34,11 +33,15 @@ function adminLayout(node) {
 }
 adminRoutes.forEach((r) => addRoute({ ...r, guard: 'admin', layout: adminLayout }));
 
-// ------------------------------------------------------------------ en-tête et pied de page
 const NAV = [['/', 'Accueil'], ['/classements', 'Classements'], ['/tournois', 'Tournois'], ['/joueurs', 'Joueurs'], ['/actualites', 'Actualités'], ['/galeries', 'Galeries'], ['/club', 'Le club']];
 const navEl = document.getElementById('nav');
 const toggle = document.querySelector('.nav-toggle');
 
+function closeNav({ restoreFocus = false } = {}) {
+  navEl.classList.remove('open');
+  toggle.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) toggle.focus();
+}
 function renderNav() {
   const { path } = currentRoute();
   const active = (p) => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`));
@@ -50,10 +53,16 @@ function renderNav() {
       : h('a', { class: 'btn sm', href: '#/connexion' }, 'Se connecter'),
     state.user ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { await signOut(); toast('Vous êtes déconnecté.'); navigate('/'); } }, 'Déconnexion') : null,
   ].filter(Boolean));
-  navEl.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false');
+  closeNav();
 }
-toggle.addEventListener('click', () => { const open = navEl.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)); });
-navEl.addEventListener('click', (e) => { if (e.target.closest('a')) { navEl.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); } });
+toggle.addEventListener('click', () => {
+  const open = navEl.classList.toggle('open');
+  toggle.setAttribute('aria-expanded', String(open));
+});
+navEl.addEventListener('click', (e) => { if (e.target.closest('a')) closeNav(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && navEl.classList.contains('open')) closeNav({ restoreFocus: true });
+});
 
 async function renderFooter() {
   try {
@@ -69,11 +78,20 @@ async function renderFooter() {
   } catch { /* le pied de page reste minimal */ }
 }
 
-// ------------------------------------------------------------------ démarrage
+function renderConnectionStatus() {
+  const banner = document.getElementById('connection-status');
+  if (!banner) return;
+  banner.hidden = navigator.onLine;
+  banner.textContent = navigator.onLine ? '' : 'Vous êtes hors ligne. Les classements et les données du club nécessitent une connexion.';
+}
+window.addEventListener('online', renderConnectionStatus);
+window.addEventListener('offline', renderConnectionStatus);
+renderConnectionStatus();
+
 onState(() => { renderNav(); });
 window.addEventListener('hashchange', renderNav);
 renderNav();
 renderFooter();
-await refreshState();                       // l'état est connu avant d'évaluer les gardes d'accès
+await refreshState();
 start(document.getElementById('app'), { onStart: renderNav });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.)/)) navigator.serviceWorker.register('sw.js').catch(() => {});
