@@ -4,6 +4,10 @@ import { navigate } from '../router.js';
 import { wrap, pageHead } from '../pages/_common.js';
 
 const STATUS = { active: ['Actif', 'ok'], suspended: ['Suspendu', 'bad'], inactive: ['Inactif', ''] };
+const COUNTRY_CODES = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
+const regionNames = new Intl.DisplayNames(['fr'], { type: 'region' });
+const flag = (code) => String.fromCodePoint(...code.toUpperCase().split('').map((c) => 127397 + c.charCodeAt(0)));
+const COUNTRY_OPTIONS = [{ value: '', label: '— Choisir un pays —' }, ...COUNTRY_CODES.map((code) => ({ value: regionNames.of(code), label: `${flag(code)}  ${regionNames.of(code)}` })).sort((a, b) => a.label.localeCompare(b.label, 'fr'))];
 
 export default async () => {
   if (!state.player) {
@@ -21,6 +25,8 @@ export default async () => {
   const tournaments = regs.length ? await q(db.from('tournaments').select('id,name,slug,starts_at,status').in('id', regs.map((r) => r.tournament_id)).in('status', ['published', 'registration_open', 'registration_closed', 'in_progress']).order('starts_at')) : [];
   const e = elig[0];
   const [sl, st] = STATUS[p.status] ?? [p.status, ''];
+  const countryOptions = [...COUNTRY_OPTIONS];
+  if (p.country && !countryOptions.some((o) => o.value === p.country)) countryOptions.push({ value: p.country, label: `🌐  ${p.country}` });
 
   const form = h('form', { onsubmit: async (ev) => {
     ev.preventDefault(); const v = readForm(form);
@@ -29,7 +35,7 @@ export default async () => {
     if (r) await refreshState();
   } }, h('div', { class: 'form-grid' },
     field({ label: 'Nom affiché', name: 'display_name', value: p.display_name, required: true, maxlength: 60 }),
-    field({ label: 'Pays', name: 'country', value: p.country ?? '', maxlength: 60 }),
+    field({ label: 'Pays', name: 'country', type: 'select', options: countryOptions, value: p.country ?? '', hint: 'Choisissez votre pays : le drapeau est affiché dans la liste.' }),
     field({ label: 'Présentation', name: 'bio', type: 'textarea', value: p.bio ?? '', rows: 4, wide: true, maxlength: 600 }),
     h('div', { class: 'wide' }, imageField({ label: 'Photo', name: 'photo', value: p.photo ?? '', folder: 'avatars', maxSide: 640 })),
     field({ label: 'Afficher mon profil dans les classements et la liste des joueurs', name: 'is_public', type: 'checkbox', value: p.is_public, wide: true })),
@@ -38,7 +44,7 @@ export default async () => {
   return wrap(
     h('div', { class: 'profile-head' }, avatar({ photo: p.photo, name: p.display_name }, 'lg'), h('div', null, h('h1', { style: { marginBottom: '4px' } }, p.display_name), h('div', { class: 'row' }, h('span', { class: `badge ${st}` }, sl), h('a', { class: 'small', href: `#/joueurs/${p.id}` }, 'Voir mon profil public')))),
     h('div', { class: 'grid cols-3', style: { margin: '24px 0' } },
-      h('a', { class: 'panel', href: '#/mon-espace/comptes', style: { textDecoration: 'none', color: 'inherit' } }, h('h3', 'Mes comptes'), h('p', `${accounts.filter((a) => a.status === 'verified').length} vérifié(s) sur ${accounts.length}`)),
+      h('a', { class: 'panel account-cta', href: '#/mon-espace/comptes', style: { textDecoration: 'none', color: 'inherit' } }, h('h3', 'Lier mes comptes Chess.com / Lichess'), h('p', `${accounts.filter((a) => a.status === 'verified').length} vérifié(s) sur ${accounts.length}`), h('span', { class: 'btn sm' }, accounts.length ? 'Gérer mes comptes' : 'Ajouter mes comptes')),
       h('a', { class: 'panel', href: '#/mon-espace/tournois', style: { textDecoration: 'none', color: 'inherit' } }, h('h3', 'Mes tournois'), h('p', `${regs.length} inscription(s) à venir`)),
       h('a', { class: 'panel', href: '#/mon-espace/notifications', style: { textDecoration: 'none', color: 'inherit' } }, h('h3', 'Notifications'), h('p', state.unread ? `${state.unread} non lue(s)` : 'Tout est lu'))),
     ratings.length ? h('div', { class: 'rating-grid', style: { marginBottom: '24px' } }, ratings.map((r) => h('div', { class: 'rating-box' }, h('div', { class: 'k' }, CATEGORY[r.category]), h('div', { class: 'v' }, fmtRating(r.rating)), r.provisional ? h('div', { class: 'parts' }, 'provisoire') : null))) : null,
