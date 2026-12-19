@@ -213,7 +213,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -.035em; }
 }
 .site-header .wrap { min-height: 68px; }
 .brand { font-family: var(--font-display); letter-spacing: -.025em; }
-.brand img { border-radius: 8px; box-shadow: none; }
+.brand img { width: 48px; height: 48px; border-radius: 8px; box-shadow: none; }
 .brand span::after { color: var(--dim); font-family: var(--font-mono); letter-spacing: .12em; }
 .nav a { color: var(--dim); border-radius: 7px; }
 .nav a:hover { color: var(--bone); background: var(--slate); }
