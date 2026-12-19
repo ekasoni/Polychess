@@ -39,6 +39,14 @@ Règles importantes : un tournoi **au club** ne modifie jamais l'Elo du classeme
 8. **Configurer le site** : dans `web/config.js`, mettez l'URL du projet et la clé *anon / publishable* (Project Settings → API). Cette clé est publique par conception ; la protection repose sur les règles RLS.
 9. **Héberger `web/`** sur n'importe quel hébergement statique (Netlify, Vercel, Cloudflare Pages, GitHub Pages…). Le routage utilise `#/`, aucune règle de réécriture n'est nécessaire.
 
+### Backblaze B2 (médias, assets publics et sauvegardes)
+
+Le projet conserve Supabase pour la base, l'authentification et le fallback média. Pour activer Backblaze B2, créez un bucket privé `polychess-media` pour les uploads et backups, puis configurez ces variables secrètes sur le serveur Node/Render : `B2_APPLICATION_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_ID`, `B2_BUCKET_NAME`, `B2_PUBLIC_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`. La clé B2 doit être limitée à ce bucket avec les droits de lecture et d’écriture nécessaires ; ne mettez jamais ces valeurs dans `web/config.js` ni dans GitHub.
+
+Pour servir les assets publics depuis B2, renseignez l'URL publique sans slash final dans `web/config.js` (`MEDIA_PUBLIC_BASE`). Les uploads authentifiés passent alors par `/api/media/upload-url`, avec les avatars limités au dossier de leur propriétaire et les autres médias réservés aux administrateurs. Si B2 n'est pas configuré, le site revient automatiquement à Supabase Storage.
+
+La sauvegarde complète se lance avec `npm run backup:b2`. Elle exporte la base via `public.export_backup()`, archive `web/`, `supabase/` et les fichiers de déploiement, puis envoie les deux fichiers sous `backups/<date>/`. Configurez cette commande dans le scheduler de Render, GitHub Actions ou un cron externe avec `SUPABASE_SERVICE_ROLE_KEY` et les variables B2 ; la clé de service ne doit jamais être exposée au navigateur.
+
 ### Reprendre les données de l'ancien site
 
 ```

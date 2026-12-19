@@ -5,7 +5,7 @@
 //  - Les erreurs sont toujours des ApiError avec un message français affichable tel quel.
 //  - Les images sont stockées dans le bucket public « media » ; la base garde le CHEMIN (ex. « news/abc.webp »)
 //    ou une URL http(s) complète (données migrées) ; mediaUrl() produit l'URL à afficher.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, MEDIA_PUBLIC_BASE } from '../config.js';
 
 export const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -110,7 +110,7 @@ const MEDIA_BASE = `${SUPABASE_URL}/storage/v1/object/public/media/`;
 export function mediaUrl(v) {
   if (!v) return null;
   if (/^https?:\/\//i.test(v)) return v;
-  return MEDIA_BASE + String(v).replace(/^\/+/, '');
+  return `${MEDIA_PUBLIC_BASE || MEDIA_BASE}/${String(v).replace(/^\/+/, '')}`;
 }
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_SOURCE = 5 * 1024 * 1024;
@@ -136,6 +136,24 @@ export async function uploadImage(file, { folder = 'divers', maxSide = 1600 } = 
   const prefix = folder === 'avatars' ? `avatars/${state.user?.id}` : folder;
   if (folder === 'avatars' && !state.user) throw new ApiError('Connectez-vous pour envoyer une photo.');
   const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
+  const session = (await db.auth.getSession()).data.session;
+  if (session) {
+    try {
+      const ticketResponse = await fetch('/api/media/upload-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ path, contentType: blob.type }),
+      });
+      if (ticketResponse.ok) {
+        const ticket = await ticketResponse.json();
+        const uploaded = await fetch(ticket.uploadUrl, { method: 'POST', headers: { Authorization: ticket.authorizationToken, 'X-Bz-File-Name': encodeURIComponent(ticket.fileName), 'Content-Type': ticket.contentType, 'X-Bz-Content-Sha1': 'do_not_verify' }, body: blob });
+        if (!uploaded.ok) throw new Error('Backblaze a refusé l’image.');
+        return path;
+      }
+    } catch (e) {
+      console.warn('Backblaze indisponible, repli Supabase Storage.', e);
+    }
+  }
   const { error } = await db.storage.from('media').upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
   if (error) throw toApiError(error);
   return path;

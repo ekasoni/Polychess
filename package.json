@@ -6,6 +6,7 @@
   "description": "PolyChess — club d'échecs + moteur PolyFun sur Supabase",
   "scripts": {
     "start": "node server.mjs",
+    "backup:b2": "node scripts/backup-b2.mjs",
     "pretest": "npm ci --include=dev",
     "test": "node --test \"test/**/*.test.js\"",
     "test:e2e": "node test/e2e/smoke.cjs",
