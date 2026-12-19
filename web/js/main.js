@@ -66,15 +66,16 @@ document.addEventListener('keydown', (e) => {
 });
 
 async function renderFooter() {
+  document.getElementById('foot-year').textContent = new Date().getFullYear();
   try {
     const s = await siteSettings();
-    document.getElementById('foot-name').textContent = s.site_name || 'PolyChess Kinshasa';
-    document.getElementById('foot-tag').textContent = s.tagline || '';
-    const links = [s.facebook_url, s.instagram_url, s.youtube_url, s.discord_url].filter((u) => /^https?:\/\//.test(u ?? ''));
-    const names = { facebook_url: 'Facebook', instagram_url: 'Instagram', youtube_url: 'YouTube', discord_url: 'Discord' };
+    const siteName = s.site_name || 'PolyChess Kinshasa';
+    document.getElementById('foot-name').textContent = siteName;
+    document.getElementById('foot-copyright-name').textContent = siteName;
+    document.getElementById('foot-tag').textContent = s.tagline || 'Club d’échecs · Faculté Polytechnique · UNIKIN';
+    const names = { facebook_url: 'Facebook', instagram_url: 'Instagram', youtube_url: 'YouTube' };
     document.getElementById('foot-links').replaceChildren(
-      ...Object.keys(names).filter((k) => /^https?:\/\//.test(s[k] ?? '')).map((k) => h('a', { href: s[k], rel: 'noopener noreferrer', target: '_blank', style: { marginRight: '14px' } }, names[k])),
-      ...(links.length ? [] : [h('a', { href: '#/club' }, 'Contact')]),
+      ...Object.keys(names).filter((k) => /^https?:\/\//.test(s[k] ?? '')).map((k) => h('a', { class: 'footer-social-link', href: s[k], rel: 'noopener noreferrer', target: '_blank' }, names[k])),
     );
   } catch { /* le pied de page reste minimal */ }
 }
