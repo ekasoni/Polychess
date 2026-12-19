@@ -354,9 +354,26 @@ input:focus, select:focus, textarea:focus { outline-color: var(--gold); border-c
   font: 500 .8rem var(--font-mono);
   pointer-events: auto;
 }
+.gallery-carousel-toolbar { display: flex; justify-content: flex-end; margin-top: 10px; }
+.gallery-carousel-playback {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--coal);
+  color: var(--bone);
+  font: 600 .82rem var(--font-body);
+  cursor: pointer;
+}
+.gallery-carousel-playback:hover { border-color: var(--gold); color: var(--gold); }
+.gallery-carousel-playback:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .gallery-carousel-caption { min-height: 3.2em; margin: 14px auto 0; max-width: 78ch; text-align: center; line-height: 1.7; }
 .gallery-carousel-caption:empty { display: none; }
 .gallery-card:focus-visible, .gallery-carousel-control:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.home-slideshow { max-width: 1000px; margin-inline: auto; }
+.home-slideshow-intro { margin: 0 auto 16px; max-width: 74ch; text-align: center; line-height: 1.6; }
+.home-slideshow .gallery-carousel-frame { min-height: min(58vh, 600px); }
+.home-slideshow .gallery-carousel-image { height: min(58vh, 600px); }
 .site-footer { border-top-color: var(--line); padding-block: 48px 22px; }
 .site-footer .footer-grid {
   display: grid;
