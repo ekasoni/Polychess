@@ -35,9 +35,30 @@
   <div id="connection-status" class="connection-banner" role="status" aria-live="polite" hidden></div>
   <main id="app" tabindex="-1"></main>
   <footer class="site-footer">
-    <div class="wrap">
-      <div><strong id="foot-name">PolyChess Kinshasa</strong><div id="foot-tag"></div></div>
-      <div id="foot-links"></div>
+    <div class="wrap footer-grid">
+      <section class="footer-about" aria-labelledby="foot-name">
+        <a class="footer-brand" href="#/" aria-label="PolyChess — accueil"><span class="footer-brand-mark" aria-hidden="true">♞</span><strong id="foot-name">PolyChess Kinshasa</strong></a>
+        <p id="foot-tag" class="footer-tagline"></p>
+        <p class="footer-description">Le club d’échecs de la Faculté Polytechnique de l’Université de Kinshasa (UNIKIN), à Kinshasa, en République démocratique du Congo. Classements, tournois et vie du club réunis autour des échecs.</p>
+      </section>
+      <nav class="footer-column" aria-label="Explorer PolyChess">
+        <h2 class="footer-heading">Explorer</h2>
+        <a href="#/classements">Classements</a>
+        <a href="#/tournois">Tournois</a>
+        <a href="#/joueurs">Joueurs</a>
+        <a href="#/actualites">Actualités</a>
+        <a href="#/club">Le club</a>
+      </nav>
+      <section class="footer-column footer-community" aria-labelledby="footer-community-title">
+        <h2 class="footer-heading" id="footer-community-title">Rejoindre la communauté</h2>
+        <p>Échangez avec les joueurs, suivez les activités et participez à la vie du club.</p>
+        <a class="footer-discord" href="https://discord.gg/88XCbbgaF" target="_blank" rel="noopener noreferrer">Rejoindre le serveur Discord <span aria-hidden="true">↗</span></a>
+        <nav class="footer-socials" id="foot-links" aria-label="Autres réseaux sociaux"></nav>
+      </section>
+      <div class="footer-bottom">
+        <span>© <span id="foot-year"></span> <span id="foot-copyright-name">PolyChess</span> · UNIKIN</span>
+        <a href="#/club">À propos du club</a>
+      </div>
     </div>
   </footer>
   <noscript><div class="wrap section"><p>Ce site a besoin de JavaScript pour afficher les classements et les tournois.</p></div></noscript>
