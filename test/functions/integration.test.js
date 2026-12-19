@@ -24,12 +24,12 @@ async function newUserPlayer(db, n, name) {
   await db.query(`insert into auth.users (id,email,email_confirmed_at) values ($1,$2,now())`, [U(n), `${name}@x.test`]);
   return (await as(db, U(n), `select claim_profile($1) id`, [name])).rows[0].id;
 }
-async function linkAndVerify(ctx, userId, platform, name, ratings) {
+async function linkAccount(ctx, userId, platform, name, ratings) {
   const { fake, deps } = ctx;
   fake.state[platform].users[name.toLowerCase()] = { uid: `${platform}-${name}`, username: name, ratings, proof: '' };
   const link = await playerAction({ action: 'link', params: { platform, username: name }, userId }, deps);
-  fake.state[platform].users[name.toLowerCase()].proof = `salut ${link.verification_code}`;
-  await playerAction({ action: 'verify', params: { accountId: link.accountId }, userId }, deps);
+  assert.equal(link.status, 'verified');
+  assert.equal(link.verification_code, null);
   return link.accountId;
 }
 const rejects = async (p, status, code) => {
@@ -37,34 +37,29 @@ const rejects = async (p, status, code) => {
   assert.fail('une erreur était attendue');
 };
 
-test('parcours joueur : association, preuve refusée puis acceptée, synchronisation par le worker', async () => {
+test('parcours joueur : association directe par pseudo, import immédiat et synchronisation', async () => {
   const ctx = await setup(); const { db, fake, deps, store } = ctx;
   await newUserPlayer(db, 1, 'Alice');
   fake.state.lichess.users.alice_li = { uid: 'alice_li', username: 'Alice_li', ratings: { blitz: rt(1800) }, proof: '' };
-  await rejects(playerAction({ action: 'link', params: { platform: 'lichess', username: 'inconnu99' }, userId: U(1) }, deps), 404);
   await rejects(playerAction({ action: 'link', params: { platform: 'lichess', username: 'x' }, userId: U(1) }, deps), 400);
   const link = await playerAction({ action: 'link', params: { platform: 'lichess', username: 'alice_li' }, userId: U(1) }, deps);
-  assert.equal(link.username, 'Alice_li');
-  assert.match(link.verification_code, /^POLYCHESS-/);
+  assert.equal(link.username, 'alice_li');
+  assert.equal(link.verification_code, null);
+  assert.equal(link.status, 'verified');
   assert.equal(link.initialImport.synced, true);
   assert.deepEqual(link.initialImport.categories, ['blitz']);
   const provisional = await as(db, 'anon', `select rating, provisional from rankings('reference','blitz')`);
   assert.deepEqual(provisional.rows.map((x) => [Number(x.rating), x.provisional]), [[1800, true]]);
-  // le code n'est pas encore sur le profil
-  await rejects(playerAction({ action: 'verify', params: { accountId: link.accountId }, userId: U(1) }, deps), 422, 'preuve_absente');
-  fake.state.lichess.users.alice_li.proof = `bio ${link.verification_code}`;
-  const ok = await playerAction({ action: 'verify', params: { accountId: link.accountId }, userId: U(1) }, deps);
-  assert.equal(ok.status, 'verified');
-  // le code de vérification n'est jamais lisible par un tiers (anon)
+  // aucun code de preuve n’est créé ni lisible par un tiers
   assert.equal((await asSafe(db, 'anon', `select verification_code from external_accounts`)).ok, false);
   // le worker lit l'Elo
   const stats = await runWorker({ ...deps, budgetMs: 5000 });
   assert.ok(stats.done >= 1 && stats.failed === 0);
   const r = await as(db, 'anon', `select rating, provisional from rankings('reference','blitz')`);
   assert.deepEqual(r.rows.map((x) => [Number(x.rating), x.provisional]), [[1800, true]]);   // un seul compte => provisoire
-  // un autre joueur ne peut ni vérifier ni synchroniser le compte d'autrui
+  // la synchronisation ne porte que sur les comptes du joueur courant
   await newUserPlayer(db, 2, 'Bob');
-  await rejects(playerAction({ action: 'verify', params: { accountId: link.accountId }, userId: U(2) }, deps), 404);
+  await rejects(playerAction({ action: 'sync', params: {}, userId: U(2) }, deps), 400);
   const sync = await playerAction({ action: 'sync', params: {}, userId: U(1) }, deps);
   assert.equal(sync.accounts[0].synced, true);
   // joueur sans profil
@@ -75,7 +70,7 @@ test('parcours joueur : association, preuve refusée puis acceptée, synchronisa
 test('plateforme indisponible / limitée : tâche replanifiée ; inscription avec repli sur le dernier Elo', async () => {
   const ctx = await setup(); const { db, fake, deps, store } = ctx;
   await newUserPlayer(db, 1, 'Alice');
-  await linkAndVerify(ctx, U(1), 'lichess', 'alice_li', { blitz: rt(1800) });
+  await linkAccount(ctx, U(1), 'lichess', 'alice_li', { blitz: rt(1800) });
   await runWorker({ ...deps, budgetMs: 5000 });
   // 429 : pause imposée, aucune tentative consommée
   await db.query(`update external_accounts set last_checked_at = now() - interval '7 hours'`);
@@ -102,7 +97,7 @@ test('plateforme indisponible / limitée : tâche replanifiée ; inscription ave
 test('tournoi Lichess de bout en bout : création de l\'arène, collecte, validation, Elo, annonce Discord, récompenses', async () => {
   const ctx = await setup(); const { db, fake, deps, store } = ctx;
   const names = ['alice', 'bob', 'carl'];
-  for (let i = 0; i < 3; i++) { await newUserPlayer(db, i + 1, names[i]); await linkAndVerify(ctx, U(i + 1), 'lichess', names[i] + '_li', { blitz: rt(1500 + 100 * i) }); }
+  for (let i = 0; i < 3; i++) { await newUserPlayer(db, i + 1, names[i]); await linkAccount(ctx, U(i + 1), 'lichess', names[i] + '_li', { blitz: rt(1500 + 100 * i) }); }
   await runWorker({ ...deps, budgetMs: 5000 });
   const [t] = (await db.query(`insert into tournaments (name,venue,platform,category,format,starts_at,duration_minutes) values ('PolyFun Blitz #1','online','lichess','blitz','arena', now()+interval '3 days', 60) returning id`)).rows;
   // admin : création automatique sur Lichess (jeton présent), puis cycle de vie

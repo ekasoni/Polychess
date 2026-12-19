@@ -4,20 +4,18 @@ import { newDb, as, asSafe } from './harness.js';
 
 import { addPlayer, rt } from './helpers.js';
 
-test('association : preuve obligatoire, compte vérifié unique, doublons', async () => {
+test('association directe par pseudo public : compte actif sans code, doublons bloqués', async () => {
   const db = await newDb();
   const { rows: [a] } = await db.query(`insert into players (first_name,last_name,display_name) values ('Alice','A','Alice') returning id`);
   await assert.rejects(db.query(`insert into players (first_name,last_name,display_name) values ('x','y','alice')`), /duplicate|unique/i);
   const { rows: [{ r: link }] } = await db.query(`select account_link($1,'lichess','Alice_li','uid1','Alice_li') r`, [a.id]);
-  assert.match(link.verification_code, /^POLYCHESS-[0-9A-F]{8}$/);
-  const bad = await asSafe(db, 'postgres', `select account_verify_apply($1,$2,$3::jsonb)`, [a.id, link.accountId, JSON.stringify({ uid: 'uid1', status: 'active', proofText: 'rien' })]);
-  assert.equal(bad.ok, false); assert.match(bad.err.message, /n'a pas été trouvé/);
-  assert.equal(bad.err.hint, 'preuve_absente');
-  const e0 = await db.query(`select eligible from player_eligibility where player_id=$1`, [a.id]);
-  assert.ok(e0.rows.length === 0 || e0.rows[0].eligible === false);
-  await db.query(`select account_verify_apply($1,$2,$3::jsonb)`, [a.id, link.accountId, JSON.stringify({ uid: 'uid1', status: 'active', proofText: 'ma bio ' + link.verification_code.toLowerCase() })]);
+  assert.equal(link.status, 'verified');
+  assert.equal(link.verification_code, null);
+  assert.equal((await db.query(`select status from external_accounts where id=$1`, [link.accountId])).rows[0].status, 'verified');
+  assert.equal((await db.query(`select eligible from player_eligibility where player_id=$1`, [a.id])).rows[0].eligible, true);
   const { rows: [b] } = await db.query(`insert into players (first_name,last_name,display_name) values ('Bob','B','Bob') returning id`);
   const dup = await asSafe(db, 'postgres', `select account_link($1,'lichess','alice_li','uid1','alice_li')`, [b.id]);
+  assert.equal(dup.ok, false);
   assert.match(dup.err.message, /déjà vérifié/);
   const second = await asSafe(db, 'postgres', `select account_link($1,'lichess','autre','u2','autre')`, [a.id]);
   assert.match(second.err.message, /déjà associé/);
@@ -25,16 +23,17 @@ test('association : preuve obligatoire, compte vérifié unique, doublons', asyn
   assert.match(bad2.err.message, /invalide/);
 });
 
-test('revendication non vérifiée annulée quand le vrai propriétaire vérifie ; anomalie signalée', async () => {
+test('un pseudonyme déjà associé ne peut pas être revendiqué par un second profil', async () => {
   const db = await newDb();
-  const { rows: [s] } = await db.query(`insert into players (first_name,last_name,display_name) values ('S','S','Squatteur') returning id`);
-  const { rows: [o] } = await db.query(`insert into players (first_name,last_name,display_name) values ('O','O','Proprio') returning id`);
-  const { rows: [{ r: l1 }] } = await db.query(`select account_link($1,'chesscom','target','777','target') r`, [s.id]);
-  const { rows: [{ r: l2 }] } = await db.query(`select account_link($1,'chesscom','target','777','target') r`, [o.id]);
-  assert.equal((await db.query(`select 1 from anomalies where kind='shared_account_claim'`)).rows.length, 1);
-  await db.query(`select account_verify_apply($1,$2,$3::jsonb)`, [o.id, l2.accountId, JSON.stringify({ uid: '777', status: 'active', proofText: l2.verification_code })]);
-  assert.equal((await db.query(`select status from external_accounts where id=$1`, [l1.accountId])).rows[0].status, 'revoked');
-  assert.equal((await db.query(`select 1 from audit_logs where action='account.claim_cancelled'`)).rows.length, 1);
+  const { rows: [owner] } = await db.query(`insert into players (first_name,last_name,display_name) values ('O','O','Owner') returning id`);
+  const { rows: [other] } = await db.query(`insert into players (first_name,last_name,display_name) values ('S','S','Other') returning id`);
+  const { rows: [{ r: account }] } = await db.query(`select account_link($1,'chesscom','target','777','target') r`, [owner.id]);
+  assert.equal(account.status, 'verified');
+  assert.equal(account.verification_code, null);
+  const duplicate = await asSafe(db, 'postgres', `select account_link($1,'chesscom','target','777','target')`, [other.id]);
+  assert.equal(duplicate.ok, false);
+  assert.match(duplicate.err.message, /déjà vérifié/);
+  assert.equal((await db.query(`select count(*)::int n from external_accounts where platform='chesscom' and username_lower='target'`)).rows[0].n, 1);
 });
 
 test('Elo de référence : moyenne exacte, un seul compte => provisoire, aucun => non classé ; historisation', async () => {
