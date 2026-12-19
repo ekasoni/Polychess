@@ -1,6 +1,8 @@
 import { h, fmtNum, emptyState } from '../ui.js';
 import { q, db, rpc, siteSettings, mediaUrl, state } from '../api.js';
 import { ladder, fixture, newsItem, section, publishedNews, rankingRows } from './_common.js';
+import { archiveGallery } from './gallery-archive.js';
+import { galleryCarousel } from './gallery-carousel.js';
 
 export default async () => {
   const [site, topResult, tournaments, news, sponsors, counts] = await Promise.all([
@@ -37,6 +39,10 @@ export default async () => {
 
   return h('div', null, hero,
     section('Prochains tournois', tournaments.length ? h('ul', { class: 'fixtures' }, tournaments.map(fixture)) : emptyState('Aucun tournoi annoncé', 'Le prochain rendez-vous sera publié ici.'), h('a', { href: '#/tournois' }, 'Tous les tournois')),
+    section('La vie du club en images', h('div', { class: 'home-slideshow' },
+      h('p', { class: 'small home-slideshow-intro' }, 'Quelques moments du Tournoi Bingane 2025, entre concentration, compétition et convivialité.'),
+      galleryCarousel(archiveGallery.photos, 'Tournoi Bingane 2025 — moments du club', { autoplayMs: 6000 })),
+    h('a', { href: `#/galeries/${archiveGallery.id}` }, 'Voir l’album complet ↗')),
     news.length ? section('Actualités du club', h('div', null, news.map(newsItem)), h('a', { href: '#/actualites' }, 'Toutes les actualités')) : null,
     sponsors.length ? section('Ils soutiennent le club', h('div', { class: 'sponsors' }, sponsors.map((s) => {
       const img = mediaUrl(s.logo);
