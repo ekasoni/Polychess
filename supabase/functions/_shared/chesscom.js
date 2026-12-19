@@ -11,7 +11,7 @@ export function createChesscomConnector(client) {
   const u = (name) => encodeURIComponent(String(name).toLowerCase());
   return {
     platform: 'chesscom',
-    capabilities: { createTournament: false, readTournament: true },
+    capabilities: { createTournament: false, readTournament: true, listClubTournaments: false },
 
     async fetchProfile(username) {
       const p = await client.json(`/pub/player/${u(username)}`);

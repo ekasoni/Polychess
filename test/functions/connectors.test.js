@@ -156,3 +156,29 @@ test('Lichess : tournoi Arena (résultats + parties NDJSON) et création avec je
   assert.equal(noTok.capabilities.createTournament, false);
   await assert.rejects(noTok.createArena({ name: 'x', category: 'blitz', startsAt: 1, durationMinutes: 60, clocks: { blitz: [3, 0] } }));
 });
+
+test('Lichess : épreuves publiques de l’équipe, arènes et rondes suisses lues en séquence', async () => {
+  const nd = (rows) => rows.map((row) => JSON.stringify(row)).join('\n');
+  const f = mockFetch({
+    '/api/team/polychessunikin/arena?max=4': res(200, nd([
+      { id: 'ARENA001', fullName: 'PolyFun Blitz', startsAt: 1_800_000_000_000, nbPlayers: 12, perf: { key: 'blitz' } },
+    ])),
+    '/api/team/polychessunikin/swiss?max=4': res(200, nd([
+      { id: 'SWISS001', name: 'PolyFun Suisse', startsAt: '2026-12-20T10:00:00Z', nbPlayers: 32, nbRounds: 7 },
+    ])),
+  });
+  const c = createLichessConnector(client('lichess', f));
+  const events = await c.fetchClubTournaments('polychessunikin', { max: 4 });
+  assert.equal(c.capabilities.listClubTournaments, true);
+  assert.deepEqual(f.log.map((x) => x.url.replace(/^https:\/\/[^/]+/, '')), [
+    '/api/team/polychessunikin/arena?max=4', '/api/team/polychessunikin/swiss?max=4',
+  ]);
+  assert.equal(f.max(), 1);
+  assert.deepEqual(events.map((x) => [x.id, x.format, x.url]), [
+    ['ARENA001', 'arena', 'https://lichess.org/tournament/ARENA001'],
+    ['SWISS001', 'swiss', 'https://lichess.org/swiss/SWISS001'],
+  ]);
+  assert.equal(events[0].category, 'blitz');
+  assert.equal(events[1].rounds, 7);
+  await assert.rejects(c.fetchClubTournaments('https://attacker.invalid/path'), ExternalBadData);
+});

@@ -3,7 +3,7 @@ import { q, db, rpc, fn } from '../api.js';
 import { wrap, pageHead } from '../pages/_common.js';
 
 export default async function page() {
-  const root = wrap(pageHead('Mes comptes Chess.com et Lichess', 'Ajoutez vos pseudos publics pour importer vos cotes et apparaître dans les classements.'), h('a', { class: 'small', href: '#/mon-espace' }, '← Retour à Mon espace'));
+  const root = wrap(pageHead('Mes comptes Chess.com et Lichess', 'Associez vos pseudos publics à ce profil PolyChess unique : vous pouvez ajouter un compte par plateforme sans créer de profil en double.'), h('a', { class: 'small', href: '#/mon-espace' }, '← Retour à Mon espace'));
   const body = h('div', { class: 'stack' }); root.append(body);
   async function render() {
     const accounts = await rpc('my_accounts');

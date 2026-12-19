@@ -2,6 +2,7 @@ import http from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fetchCommunityStats } from './community-data.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'web');
 const port = Number(process.env.PORT || 3000);
@@ -23,12 +24,38 @@ function respond(res, status, type, body) {
   res.end(body);
 }
 
-const server = http.createServer((req, res) => {
+let communityCache = null;
+let communityCacheUntil = 0;
+let communityPending = null;
+async function communityData() {
+  if (communityCache && Date.now() < communityCacheUntil) return communityCache;
+  if (communityPending) return communityPending;
+  communityPending = (async () => {
+    const data = await fetchCommunityStats();
+    communityCache = data;
+    const hasStats = Object.values(data.clubs).some((club) => club.available);
+    communityCacheUntil = Date.now() + (hasStats ? 5 * 60_000 : 30_000);
+    return data;
+  })();
+  try { return await communityPending; }
+  finally { communityPending = null; }
+}
+
+const server = http.createServer(async (req, res) => {
   if (req.url === '/api/health' || req.url === '/api/health/') {
     return respond(res, 200, 'application/json; charset=utf-8', JSON.stringify({ status: 'ok' }));
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return respond(res, 405, 'text/plain; charset=utf-8', 'Méthode non autorisée.');
+  }
+  const requestPath = new URL(req.url, 'http://localhost').pathname;
+  if (requestPath === '/api/community' || requestPath === '/api/community/') {
+    try {
+      const data = await communityData();
+      return respond(res, 200, 'application/json; charset=utf-8', req.method === 'HEAD' ? '' : JSON.stringify(data));
+    } catch {
+      return respond(res, 503, 'application/json; charset=utf-8', req.method === 'HEAD' ? '' : JSON.stringify({ clubs: {} }));
+    }
   }
 
   let pathname;

@@ -74,6 +74,12 @@ export async function playerAction({ action, params = {}, userId }, { store, con
 }
 
 export async function adminAction({ action, params = {}, actor }, { store, connectors }) {
+  if (action === 'list_club_tournaments') {
+    const lichess = connectors.lichess;
+    need(lichess?.capabilities?.listClubTournaments && typeof lichess.fetchClubTournaments === 'function', 'La liste des tournois de club n’est pas disponible sur cette plateforme.');
+    const tournaments = await lichess.fetchClubTournaments('polychessunikin', { max: 40 });
+    return { platform: 'lichess', teamId: 'polychessunikin', tournaments };
+  }
   if (action === 'create_arena') {
     const t = await store.getTournament(Number(params.tournamentId));
     if (!t) throw new AppError(404, 'introuvable', 'Tournoi introuvable.');

@@ -48,9 +48,30 @@ export default async ({ params }) => {
       const platformTab = () => {
         const url = safeUrl(t.external_url);
         if (t.venue !== 'online') return h('p', 'Ce tournoi se joue au club : il n\'a pas de page sur une plateforme.');
+        const chooseClub = async () => {
+          const content = h('div', { class: 'stack' }, loading('Chargement de la liste publique Lichess…'));
+          const dialog = modal({ title: 'Épreuves de l’équipe PolyChess sur Lichess', body: content, actions: [{ label: 'Fermer', class: 'ghost', value: null }] });
+          try {
+            const data = await fn('admin-api', { action: 'list_club_tournaments' });
+            const events = Array.isArray(data?.tournaments) ? data.tournaments : [];
+            if (!events.length) { content.replaceChildren(emptyState('Aucune épreuve trouvée', 'La liste publique de l’équipe ne contient aucun événement exploitable pour le moment.')); return; }
+            content.replaceChildren(h('p', { class: 'small' }, 'Choisissez une épreuve publique à rattacher à ce tournoi PolyFun. L’association enregistre sa référence externe; cette fenêtre ne déclenche pas de synchronisation immédiate.'),
+              ...events.map((event) => h('article', { class: 'panel stack' }, h('strong', event.name), h('div', { class: 'small' }, `${event.format === 'swiss' ? 'Système suisse' : 'Arène'} · ${fmtDateTime(event.startsAt)}`),
+                h('div', { class: 'row' }, h('a', { href: event.url, target: '_blank', rel: 'noopener noreferrer' }, 'Voir sur Lichess'),
+                  h('button', { class: 'btn sm', type: 'button', onclick: async (e) => {
+                    try {
+                      const [existing] = await q(db.from('tournaments').select('id,name').eq('platform', 'lichess').eq('external_id', event.id).limit(1));
+                      if (existing && Number(existing.id) !== id) return toast(`Cette épreuve est déjà associée à « ${existing.name} ».`, 'warn');
+                      const saved = await busy(e.currentTarget, () => rpc('tournament_set_external', { p_id: id, p_external_id: event.id, p_url: event.url }), { success: 'Épreuve Lichess associée au tournoi PolyFun.' });
+                      if (saved) { dialog.close(true); reload(); }
+                    } catch (error) { toastError(error); }
+                  } }, 'Associer à ce tournoi')))));
+          } catch (e) { content.replaceChildren(errorBox(e)); }
+        };
         const input = h('input', { 'aria-label': 'Adresse ou identifiant du tournoi', placeholder: 'https://… ou identifiant', value: t.external_url ?? t.external_id ?? '' });
         return h('div', { class: 'stack' }, h('div', { class: 'panel stack' }, h('h3', `Tournoi sur ${PLATFORM[t.platform]}`), t.external_id ? h('p', null, 'Associé : ', url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, t.external_id) : t.external_id) : h('p', 'Pas encore associé.'),
           h('div', { class: 'field' }, h('label', 'Adresse ou identifiant'), input), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: act(() => rpc('tournament_associate_external', { p_id: id, p_value: input.value.trim() }), 'Tournoi associé.') }, 'Associer'),
+            t.platform === 'lichess' && !t.external_id ? h('button', { class: 'btn ghost', type: 'button', onclick: chooseClub }, 'Choisir une épreuve du club') : null,
             t.platform === 'lichess' && t.format === 'arena' && !t.external_id ? h('button', { class: 'btn ghost', type: 'button', onclick: act(() => fn('admin-api', { action: 'create_arena', tournamentId: id }), 'Arène Lichess créée.') }, 'Créer l\'arène sur Lichess') : null),
           t.platform === 'chesscom' ? h('p', { class: 'small' }, 'Chess.com ne permet pas de créer un tournoi automatiquement : créez-le sur le site, puis collez son adresse ici.') : null));
       };

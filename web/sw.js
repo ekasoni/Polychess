@@ -1,5 +1,5 @@
 // Cache limité aux ressources statiques ; les données Supabase restent toujours en réseau.
-const CACHE = 'polychess-v3';
+const CACHE = 'polychess-v4';
 const SHELL = ['./', 'index.html', 'css/app.css', 'css/player.css', 'css/admin.css', 'css/polish.css', 'assets/logo-256.png', 'assets/favicon.png'];
 
 self.addEventListener('install', (e) => {
@@ -14,6 +14,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
   const isCode = /\.(js|css|html)$/.test(url.pathname) || url.pathname.endsWith('/');
   if (isCode) {
     e.respondWith(fetch(req).then((r) => {

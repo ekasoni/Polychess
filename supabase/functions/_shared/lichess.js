@@ -10,7 +10,7 @@ export function createLichessConnector(client, { token = null } = {}) {
   const base = (format) => (format === 'swiss' ? 'swiss' : 'tournament');
   return {
     platform: 'lichess',
-    capabilities: { createTournament: !!token, readTournament: true },
+    capabilities: { createTournament: !!token, readTournament: true, listClubTournaments: true },
 
     async fetchProfile(username) {
       const p = await client.json(`/api/user/${u(username)}`);
@@ -51,6 +51,35 @@ export function createLichessConnector(client, { token = null } = {}) {
         out.games = games.map(normalizeGame).filter(Boolean);
       }
       return out;
+    },
+
+    /** Événements publics de l’équipe, lus en séquence ; aucun tournoi PolyFun n’est créé ici. */
+    async fetchClubTournaments(teamId, { max = 25 } = {}) {
+      const id = String(teamId ?? '').trim();
+      if (!/^[a-z0-9_-]{2,40}$/i.test(id)) throw new ExternalBadData('lichess : identifiant d’équipe invalide', { platform: 'lichess' });
+      const limit = Math.max(1, Math.min(100, Math.trunc(Number(max) || 25)));
+      const arenas = await client.ndjson(`/api/team/${encodeURIComponent(id)}/arena?max=${limit}`);
+      const swiss = await client.ndjson(`/api/team/${encodeURIComponent(id)}/swiss?max=${limit}`);
+      const events = [];
+      for (const [format, rows] of [['arena', arenas], ['swiss', swiss]]) {
+        for (const item of rows) {
+          const externalId = String(item?.id ?? '');
+          const name = String(format === 'arena' ? item?.fullName ?? '' : item?.name ?? '').trim();
+          const startsAt = format === 'arena' ? Number(item?.startsAt) : Date.parse(item?.startsAt ?? '');
+          if (!/^[A-Za-z0-9]{8}$/.test(externalId) || name.length < 3 || !Number.isFinite(startsAt)) continue;
+          events.push({
+            id: externalId,
+            name,
+            format,
+            startsAt,
+            url: `https://lichess.org/${format === 'swiss' ? 'swiss' : 'tournament'}/${externalId}`,
+            players: Number.isInteger(item?.nbPlayers) && item.nbPlayers >= 0 ? item.nbPlayers : null,
+            rounds: format === 'swiss' && Number.isInteger(item?.nbRounds) ? item.nbRounds : null,
+            category: format === 'arena' && ['bullet', 'blitz', 'rapid'].includes(item?.perf?.key) ? item.perf.key : null,
+          });
+        }
+      }
+      return events.sort((a, b) => b.startsAt - a.startsAt).slice(0, limit);
     },
 
     /** Crée un tournoi Arena (jeton requis). Swiss : à créer depuis une équipe, puis à associer. */
