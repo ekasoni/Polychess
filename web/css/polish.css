@@ -1,5 +1,37 @@
 
 
+.community-section { margin-block: 34px; padding: clamp(20px, 4vw, 34px); }
+.community-heading { max-width: 680px; margin-bottom: 24px; }
+.community-heading .hero-kicker { margin-bottom: 8px; }
+.community-heading h2 { margin-bottom: 8px; letter-spacing: -.035em; }
+.community-heading p { line-height: 1.6; }
+.community-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.community-card { display: flex; min-width: 0; flex-direction: column; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--slate) 48%, var(--coal)); }
+.community-platform { display: inline-block; margin-bottom: 6px; color: var(--gold); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.community-card h3 { margin: 0; font-size: 1.2rem; letter-spacing: -.025em; }
+.community-description { min-height: 2.8em; margin-block: 9px 15px; color: var(--dim); line-height: 1.55; }
+.community-stats { min-height: 74px; margin-top: auto; }
+.community-stat-row { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+.community-stat { display: grid; gap: 2px; }
+.community-stat strong { color: var(--gold); font-size: 1.45rem; line-height: 1.1; }
+.community-stat span { color: var(--dim); font-size: .8rem; }
+.community-loading, .community-unavailable, .community-updated { color: var(--dim); }
+.community-updated { margin-top: 8px; font-size: .74rem; }
+.community-actions { display: flex; margin-top: 12px; }
+.community-actions .btn { min-height: 44px; border-radius: 999px; }
+.community-profile-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.community-profile-link p { margin: 0; color: var(--dim); }
+.community-profile-link .btn { border-radius: 999px; }
+@media (max-width: 700px) {
+  .community-grid { grid-template-columns: 1fr; }
+  .community-description { min-height: 0; }
+}
+@media (max-width: 520px) {
+  .community-profile-link { align-items: stretch; flex-direction: column; }
+  .community-profile-link .btn { width: 100%; }
+}
+
+
 /* ---- direction artistique premium / Polychess Kinshasa ---- */
 :root {
   --gold-soft: #f0d38a;
