@@ -1,0 +1,35 @@
+const photos = [
+  ['699efe55e15be', 'Affiche officielle du Tournoi Bingane 2025, phase 2 — le tournoi des candidats, organisé du 23 août au 4 octobre 2025 par le Polytechnic Chess Club.'],
+  ['699efeaadfc56_1772027562', 'Deux joueurs disputent une partie dans une salle de cours aménagée pour le tournoi.'],
+  ['699efeab03929_1772027563', 'Une partie suivie par les joueurs et les membres du club autour de l’échiquier.'],
+  ['699efeab1b0f0_1772027563', 'Vue d’ensemble de la salle et des tables de jeu pendant la rencontre.'],
+  ['699efeab62423_1772027563', 'Deux compétiteurs concentrés sur une position au milieu du tournoi.'],
+  ['699efeab7a137_1772027563', 'Un joueur réfléchit à son prochain coup, sous le regard de son adversaire.'],
+  ['699efeab884dc_1772027563', 'Les joueurs analysent la position tandis que des membres du club observent la partie.'],
+  ['699efeab97e7a_1772027563', 'Une partie disputée, avec les pendules et feuilles de partie posées à côté de l’échiquier.'],
+  ['699efeaba626a_1772027563', 'Vue verticale d’une partie en cours dans la salle du tournoi.'],
+  ['699efeabba880_1772027563', 'Les parties se poursuivent aux différentes tables de la salle.'],
+  ['699efeabcb5e8_1772027563', 'Un joueur observe l’échiquier pendant qu’une autre partie se déroule à proximité.'],
+  ['699efeabd98cf_1772027563', 'Deux compétiteurs réfléchissent devant une position de milieu de partie.'],
+  ['699efeabe9283_1772027563', 'Un participant note ses coups pendant que son adversaire suit la partie.'],
+  ['699efeac034d0_1772027564', 'Un compétiteur étudie l’échiquier avant de jouer, pendule à portée de main.'],
+  ['699efeac13361_1772027564', 'Les joueurs se retrouvent autour des échiquiers entre les parties.'],
+  ['699efeac2130a_1772027564', 'Une partie serrée se joue sous les regards des autres participants.'],
+  ['699efeac3997c_1772027564', 'Un joueur prépare son coup pendant que l’horloge rythme la partie.'],
+  ['699efeac4681e_1772027564', 'Une poignée de main entre compétiteurs au terme de leur partie.'],
+  ['699efeac54c9d_1772027564', 'Deux joueurs se font face autour d’un échiquier pendant le tournoi.'],
+  ['699efeac6c96f_1772027564', 'Une partie de tournoi entre les pièces blanches et les pièces noires.'],
+  ['699efeac86d53_1772027564', 'Un participant pose près d’un échiquier après sa partie.'],
+].map(([file, caption]) => ({
+  src: `/assets/gallery-bingane-2025/${file}.jpg`,
+  caption,
+}));
+
+export const archiveGallery = {
+  id: 'archive-bingane-2025',
+  title: 'Tournoi Bingane 2025 — phase 2',
+  description: 'Retour en images sur le tournoi des candidats du Tournoi Bingane 2025, organisé par le Polytechnic Chess Club du 23 août au 4 octobre 2025. Retrouvez l’affiche et les moments de jeu, de réflexion et de convivialité captés pendant la compétition.',
+  category: 'Tournoi',
+  created_on: '2025-08-23',
+  photos,
+};

@@ -294,6 +294,69 @@ h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -.035em; }
 
 input, select, textarea { background: var(--coal); border-color: var(--line); border-radius: 7px; }
 input:focus, select:focus, textarea:focus { outline-color: var(--gold); border-color: var(--gold); }
+.gallery-list { align-items: stretch; }
+.gallery-card { display: flex; min-width: 0; flex-direction: column; overflow: hidden; padding: 0; transition: border-color .18s ease, transform .18s ease; }
+.gallery-card:hover { transform: translateY(-3px); border-color: rgba(217, 243, 106, .55); }
+.gallery-card > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--slate); }
+.gallery-card-body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 18px; }
+.gallery-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 12px; }
+.gallery-card h2 { margin: 0 0 9px; color: var(--bone); font-size: 1.2rem; }
+.gallery-card-description { display: -webkit-box; overflow: hidden; margin: 0; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.gallery-card-count { margin-top: auto; padding-top: 15px; color: var(--gold); }
+.gallery-detail-head { max-width: 780px; margin-bottom: 25px; }
+.gallery-detail-head h1 { margin-block: 12px; }
+.gallery-detail-head .lead { margin-block: 0 10px; }
+.gallery-carousel { max-width: 1100px; margin: 0 auto; outline: none; }
+.gallery-carousel:focus-visible { border-radius: 12px; box-shadow: 0 0 0 2px var(--gold); }
+.gallery-carousel-frame {
+  position: relative;
+  display: grid;
+  min-height: min(68vh, 680px);
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #090d13;
+  touch-action: pan-y;
+}
+.gallery-carousel-image { display: block; width: 100%; height: min(68vh, 680px); object-fit: contain; }
+.gallery-carousel-controls {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  pointer-events: none;
+}
+.gallery-carousel-control {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .26);
+  border-radius: 50%;
+  background: rgba(9, 12, 18, .76);
+  color: #fff;
+  font: 600 1.45rem/1 var(--font-body);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background .15s ease, border-color .15s ease, opacity .15s ease;
+}
+.gallery-carousel-control:hover:not(:disabled) { border-color: var(--gold); background: rgba(9, 12, 18, .94); color: var(--gold); }
+.gallery-carousel-control:disabled { opacity: .55; cursor: default; }
+.gallery-carousel-position {
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 999px;
+  background: rgba(9, 12, 18, .72);
+  color: #fff;
+  font: 500 .8rem var(--font-mono);
+  pointer-events: auto;
+}
+.gallery-carousel-caption { min-height: 3.2em; margin: 14px auto 0; max-width: 78ch; text-align: center; line-height: 1.7; }
+.gallery-carousel-caption:empty { display: none; }
+.gallery-card:focus-visible, .gallery-carousel-control:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .site-footer { border-top-color: var(--line); padding-block: 48px 22px; }
 .site-footer .footer-grid {
   display: grid;
@@ -367,10 +430,16 @@ input:focus, select:focus, textarea:focus { outline-color: var(--gold); border-c
 .footer-bottom a { text-decoration: none; }
 
 @media (max-width: 760px) {
+  .gallery-carousel-frame { min-height: min(62vh, 560px); }
+  .gallery-carousel-image { height: min(62vh, 560px); }
   .site-footer .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 24px; }
   .footer-about, .footer-bottom { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
+  .gallery-carousel-frame { min-height: 54vh; border-radius: 8px; }
+  .gallery-carousel-image { height: 54vh; }
+  .gallery-carousel-controls { padding-inline: 9px; }
+  .gallery-carousel-control { width: 40px; height: 40px; }
   .site-footer { padding-block: 36px 18px; }
   .site-footer .footer-grid { grid-template-columns: 1fr; gap: 26px; }
   .footer-about, .footer-bottom { grid-column: auto; }
