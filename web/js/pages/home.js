@@ -25,8 +25,14 @@ export default async () => {
   const accountLabel = state.player ? 'Gérer mes comptes' : 'Lier Chess.com / Lichess';
 
   const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-  const heroVideo = reduceMotion ? null : h('video', { class: 'hero-background-video', autoplay: true, muted: true, loop: true, playsinline: true, preload: 'metadata', 'aria-hidden': 'true', tabindex: '-1' },
-    h('source', { src: 'assets/chess-hero-background.mp4', type: 'video/mp4' }));
+  const heroVideo = reduceMotion ? null : (() => {
+    const video = h('video', { class: 'hero-background-video', autoplay: true, muted: true, loop: true, playsinline: true, preload: 'metadata', 'aria-hidden': 'true', tabindex: '-1' },
+      h('source', { src: 'assets/chess-hero-background.mp4', type: 'video/mp4' }));
+    video.muted = true;
+    video.playsInline = true;
+    video.addEventListener('canplay', () => { video.play().catch(() => {}); }, { once: true });
+    return video;
+  })();
   const hero = h('section', { class: 'hero', 'aria-labelledby': 'home-title' }, heroVideo, h('div', { class: 'wrap' },
     h('div', { class: 'hero-copy' },
       h('div', { class: 'hero-kicker' }, h('span', { class: 'hero-kicker-mark', 'aria-hidden': 'true' }, '♞'), 'Club d’échecs · Faculté Polytechnique · UNIKIN'),

@@ -14,6 +14,8 @@ test('la vidéo fournie est intégrée en arrière-plan du hero et respecte la r
   assert.match(home, /assets\/chess-hero-background\.mp4/);
   assert.match(home, /autoplay:\s*true/);
   assert.match(home, /muted:\s*true/);
+  assert.match(home, /video\.muted\s*=\s*true/);
+  assert.match(home, /video\.play\(\)\.catch/);
   assert.match(home, /loop:\s*true/);
   assert.match(styles, /\.hero-background-video[\s\S]*?object-fit:\s*cover/);
   assert.match(styles, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.hero-background-video\s*\{\s*display:\s*none/);
