@@ -36,9 +36,8 @@ export default ({ query }) => {
     if (data.session) { await afterSignIn(); } else say('Compte créé. Ouvrez le message de confirmation envoyé à votre adresse, puis revenez vous connecter.');
   });
 
-  const magic = () => form([field({ label: 'Adresse e-mail', name: 'email', type: 'email', required: true, hint: 'Nous vous envoyons un lien de connexion, sans mot de passe.' })], 'Recevoir un lien',
-    async (v) => { const { error } = await db.auth.signInWithOtp({ email: v.email, options: { emailRedirectTo: redirectTo } }); if (error) throw error; say('Lien envoyé. Ouvrez votre boîte mail sur cet appareil.'); });
+
 
   return wrap(h('div', { class: 'panel', style: { maxWidth: '520px', margin: '0 auto' } }, h('h1', { style: { fontSize: '1.8rem' } }, 'Connexion'),
-    tabs([{ label: 'Connexion', render: signIn }, { label: 'Créer un compte', render: signUp }, { label: 'Lien par e-mail', render: magic }]), msg));
+    tabs([{ label: 'Connexion', render: signIn }, { label: 'Créer un compte', render: signUp }]), msg));
 };
