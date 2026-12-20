@@ -7,9 +7,14 @@ select id, email,
 from neon_auth."user";
 
 create or replace function public.current_auth_user() returns jsonb
-language sql stable security invoker set search_path = public as $$
-  select coalesce(auth.jwt(), '{}'::jsonb)
-$$;
+language sql stable security invoker set search_path = public as $
+  select case when auth.uid() is null then '{}'::jsonb
+              else jsonb_build_object(
+                'sub', auth.uid()::text,
+                'email', (select u.email from neon_auth."user" u where u.id = auth.uid())
+              )
+         end
+$;
 grant execute on function public.current_auth_user() to anon, authenticated;
 
 create or replace function private.players_guard() returns trigger language plpgsql as $$
