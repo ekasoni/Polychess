@@ -1,23 +1,29 @@
-/* PolyChess — système de design
-   Identité tirée du logo : or (#c8a254) sur noir, cavalier + compas (Polytechnique × échecs).
-   Un seul accent (l'or). Les couleurs d'état servent uniquement à porter une information. */
+/* PolyChess — identité Congo : bleu #007FFF, jaune #F7D618, rouge #CE1021.
+   Le bleu porte les actions, le jaune les accents et le rouge les états critiques. */
 
 :root {
-  --ink: #0c0b09;        /* fond de page (noir du logo) */
-  --coal: #151310;       /* surfaces */
-  --slate: #201d19;      /* surfaces relevées, champs */
-  --line: #34302a;       /* filets */
-  --bone: #efe8d8;       /* texte */
-  --dim: #a39a86;        /* texte secondaire */
-  --gold: #c8a254;       /* accent de marque */
-  --gold-hi: #e2c46a;    /* survol */
-  --on-gold: #14110a;    /* texte sur or */
+  --congo-blue: #007FFF;
+  --congo-yellow: #F7D618;
+  --congo-red: #CE1021;
+  --ink: #0b1726;        /* fond de page */
+  --coal: #10253a;       /* surfaces */
+  --slate: #173149;      /* surfaces relevées, champs */
+  --line: rgba(0, 127, 255, .24);
+  --bone: #f4f7fb;       /* texte */
+  --dim: #a9b8c9;        /* texte secondaire */
+  --gold: var(--congo-yellow); /* alias conservé pour les accents existants */
+  --gold-hi: #ffe76a;
+  --on-gold: #101820;
+  --brand-action: var(--congo-blue);
+  --brand-action-hover: #3293ff;
+  --on-brand-action: #101820;
   --ok: #6fbf8e;
-  --warn: #e0a64a;
-  --bad: #e0715a;
-  --info: #7aa8d8;
-  --sq-light: #d8c7a0;   /* cases claires de l'échiquier */
-  --sq-dark: #6b5a3a;    /* cases sombres */
+  --warn: var(--congo-yellow);
+  --bad: #ff6475;
+  --danger-fill: var(--congo-red);
+  --info: var(--congo-blue);
+  --sq-light: var(--congo-yellow);
+  --sq-dark: #0d3c70;
   --radius: 4px;
   --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
@@ -27,15 +33,15 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --ink: #f6f1e4; --coal: #fffaf0; --slate: #ebe4d2; --line: #d3c9b0; --bone: #1d1a14; --dim: #6a604b;
-    --gold: #8c6d1f; --gold-hi: #6f5513; --on-gold: #fffaf0; --ok: #2f7a4f; --warn: #94640f; --bad: #b4412c; --info: #2f5f99;
-    --sq-light: #ead9b2; --sq-dark: #a58a55; color-scheme: light;
+    --ink: #f4f7fb; --coal: #fff; --slate: #e8f0f8; --line: #bfd0e1; --bone: #14263a; --dim: #536b82;
+    --gold: #705900; --gold-hi: #584700; --on-gold: #101820; --ok: #2f7a4f; --warn: #705900; --bad: #b42335; --info: #005eb8;
+    --sq-light: var(--congo-yellow); --sq-dark: var(--congo-blue); color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --ink: #f6f1e4; --coal: #fffaf0; --slate: #ebe4d2; --line: #d3c9b0; --bone: #1d1a14; --dim: #6a604b;
-  --gold: #8c6d1f; --gold-hi: #6f5513; --on-gold: #fffaf0; --ok: #2f7a4f; --warn: #94640f; --bad: #b4412c; --info: #2f5f99;
-  --sq-light: #ead9b2; --sq-dark: #a58a55; color-scheme: light;
+  --ink: #f4f7fb; --coal: #fff; --slate: #e8f0f8; --line: #bfd0e1; --bone: #14263a; --dim: #536b82;
+  --gold: #705900; --gold-hi: #584700; --on-gold: #101820; --ok: #2f7a4f; --warn: #705900; --bad: #b42335; --info: #005eb8;
+  --sq-light: var(--congo-yellow); --sq-dark: var(--congo-blue); color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -98,12 +104,12 @@ main { flex: 1; }
 .site-footer a { color: var(--dim); }
 
 /* ---- boutons et champs ---- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 18px; border-radius: var(--radius); border: 1px solid var(--gold); background: var(--gold); color: var(--on-gold); font: 650 .95rem var(--font-body); cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s, color .15s; }
-.btn:hover { background: var(--gold-hi); border-color: var(--gold-hi); color: var(--on-gold); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 18px; border-radius: var(--radius); border: 1px solid var(--brand-action); background: var(--brand-action); color: var(--on-brand-action); font: 650 .95rem var(--font-body); cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s, color .15s; }
+.btn:hover { background: var(--brand-action-hover); border-color: var(--brand-action-hover); color: var(--on-brand-action); }
 .btn.ghost { background: transparent; color: var(--bone); border-color: var(--line); }
 .btn.ghost:hover { border-color: var(--gold); color: var(--gold); background: transparent; }
-.btn.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
-.btn.danger:hover { background: var(--bad); color: #fff; }
+.btn.danger { background: transparent; color: var(--bad); border-color: var(--danger-fill); }
+.btn.danger:hover { background: var(--danger-fill); border-color: var(--danger-fill); color: #fff; }
 .btn.sm { min-height: 32px; padding: 4px 12px; font-size: .85rem; }
 .btn[disabled], .btn[aria-busy="true"] { opacity: .55; cursor: not-allowed; }
 label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
