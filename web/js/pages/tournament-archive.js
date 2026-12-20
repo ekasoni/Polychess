@@ -1,0 +1,48 @@
+export const TOURNAMENT_ARCHIVE = [
+  {
+    season: 2026,
+    title: 'Grand 8 de PolyChess',
+    format: 'Qualification officielle',
+    date: '10 juillet 2026',
+    description: 'Épreuve de qualification au Tournoi des Candidats, organisée avec Zuka Chess Academy.',
+    source: 'Tornelo',
+    url: 'https://tornelo.com/chess/orgs/zuka-chess-academy-new/events/460a8ec3-3ffa-4bcc-9545-ba956180f1b6',
+  },
+  {
+    season: 2026,
+    title: 'Candidats BINGANE',
+    format: 'Broadcast · ronde 2',
+    description: 'Page du broadcast Lichess fournie pour cette édition.',
+    source: 'Lichess',
+    url: 'https://lichess.org/broadcast/tournoi-des-candidats-bingane/round-2/q1faEBm8',
+  },
+  {
+    season: 2026,
+    title: 'Finale BINGANE',
+    format: 'Broadcast',
+    description: 'Page de diffusion Chessnetra fournie pour la finale.',
+    source: 'Chessnetra',
+    url: 'https://chessnetra.online/broadcast/org_cb_mxdw9l9j_jnry/2',
+  },
+  {
+    season: 2025,
+    title: 'Qualification au Tournoi des Candidats',
+    format: 'Swiss · rapide 15+10',
+    date: '28 juillet 2025',
+    description: 'Première phase qualificative au Tournoi des Candidats PolyChess/Unikin.',
+    source: 'Lichess',
+    url: 'https://lichess.org/swiss/x7L2vM8v',
+  },
+  {
+    season: 2025,
+    title: 'Tournoi des Candidats',
+    format: 'Présentiel',
+    description: 'Les PGN des parties ne sont pas tous disponibles.',
+  },
+  {
+    season: 2025,
+    title: 'Finale',
+    format: 'Présentiel',
+    description: 'Les PGN des parties ne sont pas tous disponibles.',
+  },
+];
