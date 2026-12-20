@@ -15,6 +15,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="preload" as="image" href="assets/logo-polychess-intro.png" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -24,6 +25,16 @@
   <link rel="stylesheet" href="css/polish.css">
 </head>
 <body>
+  <section class="cinematic-intro" id="cinematic-intro" aria-label="Introduction PolyChess" aria-live="polite" hidden>
+    <div class="cinematic-intro-light" aria-hidden="true"></div>
+    <div class="cinematic-intro-particles" aria-hidden="true"></div>
+    <div class="cinematic-intro-stage">
+      <img class="cinematic-intro-logo" src="assets/logo-polychess-intro.png" alt="PolyChess" width="1024" height="1011" decoding="async">
+      <span class="cinematic-intro-name">POLYCHESS</span>
+      <span class="cinematic-intro-tagline">THINK. PLAY. COMPETE. EVOLVE.</span>
+    </div>
+    <button class="cinematic-intro-skip" id="cinematic-intro-skip" type="button">Passer l’introduction <span aria-hidden="true">↗</span></button>
+  </section>
   <a class="skip" href="#app">Aller au contenu</a>
   <header class="site-header">
     <div class="wrap">
@@ -68,6 +79,7 @@
   </footer>
   <noscript><div class="wrap section"><p>Ce site a besoin de JavaScript pour afficher les classements et les tournois.</p></div></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="js/intro.js" defer></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
