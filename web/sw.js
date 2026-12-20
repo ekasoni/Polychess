@@ -1,6 +1,8 @@
 // Cache limité aux ressources statiques ; les données Supabase restent toujours en réseau.
-const CACHE = 'polychess-v6';
-const SHELL = ['./', 'index.html', 'css/app.css', 'css/player.css', 'css/admin.css', 'css/polish.css', 'assets/logo-polychess.png?v=2', 'assets/hero-background.jpg', 'assets/favicon.png'];
+const CACHE = 'polychess-v7';
+const SHELL = ['./', 'index.html', 'css/app.css', 'css/player.css', 'css/admin.css', 'css/polish.css', 'assets/logo-polychess.png?v=2', 'assets/hero-background.jpg', 'assets/favicon.png',
+  'assets/club-carousel/slide-1.webp', 'assets/club-carousel/slide-2.webp', 'assets/club-carousel/slide-3.webp',
+  'assets/club-carousel/slide-4.webp', 'assets/club-carousel/slide-5.webp', 'assets/club-carousel/slide-6.webp'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
