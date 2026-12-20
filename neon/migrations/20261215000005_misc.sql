@@ -42,7 +42,7 @@ begin
   if v_uid is null then perform private.fail('Connectez-vous pour accéder à votre profil.', 'non_authentifie'); end if;
   select id into v_id from public.players where user_id = v_uid;
   if v_id is not null then return v_id; end if;
-  select email, email_confirmed_at, raw_user_meta_data into v_email, v_confirmed, v_meta from auth.users where id = v_uid;
+  select email, email_confirmed_at, raw_user_meta_data into v_email, v_confirmed, v_meta from public.neon_compat_users where id = v_uid;
   -- Fiche créée par le club : rattachée uniquement si l'adresse est confirmée (preuve de possession).
   if v_email is not null and v_confirmed is not null then
     select p.id into v_id from public.players p join public.player_private pp on pp.player_id = p.id
