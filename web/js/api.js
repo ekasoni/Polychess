@@ -1,4 +1,4 @@
-// Couche d'accès aux données : client Supabase, authentification, appels RPC / Edge Functions, images.
+// Couche d'accès aux données : client Neon (adaptateur Supabase-compatible), authentification, RPC et images.
 //
 // Conventions
 //  - Aucune requête « embarquée » PostgREST (players(...)) : on fait des requêtes simples et on assemble côté client.
@@ -35,7 +35,7 @@ export function toApiError(e) {
   return new ApiError(e?.message && /[éèàç]/.test(e.message) ? e.message : 'Une erreur est survenue. Réessayez.', code || 'erreur', e?.status ?? null);
 }
 
-/** Exécute une requête supabase-js et retourne data (ou lève une ApiError). */
+/** Exécute une requête du client Neon compatible PostgREST et retourne data (ou lève une ApiError). */
 export async function q(builder) {
   const { data, error } = await builder;
   if (error) throw toApiError(error);
@@ -105,7 +105,7 @@ export async function siteSettings(force = false) {
   return siteCache;
 }
 
-// ------------------------------------------------------------------ images
+// ------------------------------------------------------------------ images (B2 pour les nouveaux fichiers, ancien bucket public en lecture pendant la migration)
 const MEDIA_BASE = MEDIA_PUBLIC_BASE || LEGACY_MEDIA_PUBLIC_BASE;
 export function mediaUrl(v) {
   if (!v) return null;
