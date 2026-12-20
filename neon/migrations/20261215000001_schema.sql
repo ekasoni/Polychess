@@ -26,7 +26,7 @@ create table public.site_settings (
 
 -- Administrateurs (comptes Supabase Auth). Premier administrateur : voir README.
 create table public.admins (
-  user_id    uuid primary key references auth.users(id) on delete cascade,
+  user_id    uuid primary key references neon_auth."user"(id) on delete cascade,
   created_at timestamptz not null default now()
 );
 
@@ -34,7 +34,7 @@ create table public.admins (
 -- Un profil unique par personne : il remplace à la fois `membres` (site PHP) et `players` (moteur Node).
 create table public.players (
   id           uuid primary key default gen_random_uuid(),
-  user_id      uuid unique references auth.users(id) on delete set null,
+  user_id      uuid unique references neon_auth."user"(id) on delete set null,
   first_name   text,
   last_name    text,
   display_name text not null check (char_length(display_name) between 2 and 60),
