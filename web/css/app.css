@@ -205,6 +205,10 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .rank-filter .seg { max-width: 100%; }
 .rank-filter .seg button { white-space: nowrap; }
 .rank-eligibility { margin: 4px 0 10px; }
+.rank-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; width: min(100%, 620px); margin: 14px 0 16px; }
+.rank-search .rank-filter-label { grid-column: 1 / -1; margin-bottom: 0; }
+.rank-search input { grid-column: 1; min-width: 0; }
+.rank-search-status { grid-column: 2; color: var(--dim); font-size: .85rem; white-space: nowrap; }
 .rank-note { margin: 0 0 14px; color: var(--dim); font-size: .9rem; }
 .rank-table-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--coal); }
 .rank-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
@@ -246,6 +250,9 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
   .rank-filter .seg button { flex: 0 0 auto; }
 }
 @media (max-width: 600px) {
+  .rank-search { grid-template-columns: minmax(0, 1fr); }
+  .rank-search .rank-filter-label, .rank-search input, .rank-search-status { grid-column: 1; }
+  .rank-search-status { white-space: normal; }
   .rank-table-wrap { border-radius: 0; border-inline: 0; }
   .rank-table, .rank-table tbody { display: block; }
   .rank-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }

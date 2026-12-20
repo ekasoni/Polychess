@@ -17,6 +17,22 @@ function signedElo(value) {
   return `${sign}${Math.abs(rounded)} Elo`;
 }
 
+function normalizeSearch(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
+}
+
+function filterRankingRows(rows, query) {
+  const term = normalizeSearch(query).trim();
+  if (!term) return rows;
+  return rows.filter((player) => [
+    player.name,
+    player.country ? countryLabel(player.country) : '',
+    SOURCE_LABELS[player.source],
+    player.rank,
+    player.rating,
+  ].some((value) => normalizeSearch(value).includes(term)));
+}
+
 function stat(label, value, detail = '') {
   return h('div', { class: 'rank-stat' }, h('span', label), h('strong', value), detail ? h('small', detail) : null);
 }
@@ -94,8 +110,8 @@ function playerRow(player, { scope, showGain }) {
 function rankingTable(rows, options) {
   if (!rows.length) return h('div', { class: 'rank-empty' },
     h('span', { class: 'rank-empty-mark', 'aria-hidden': 'true' }, '♙'),
-    h('strong', 'Le classement se construit ici'),
-    h('p', 'Les joueurs apparaîtront dès que leurs premières cotes et parties auront été importées.'));
+    h('strong', options.searchTerm ? 'Aucun joueur trouvé' : 'Le classement se construit ici'),
+    h('p', options.searchTerm ? 'Essayez un autre nom, pays, rang ou numéro de cote.' : 'Les joueurs apparaîtront dès que leurs premières cotes et parties auront été importées.'));
   const detailHeading = options.showGain ? 'Évolution du mois' : options.scope === 'competitif' ? 'Résultats' : 'État de la cote';
   return h('div', { class: 'rank-table-wrap' }, h('table', { class: 'rank-table', 'aria-label': 'Classement des joueurs PolyChess' },
     h('thead', h('tr',
@@ -111,11 +127,26 @@ export default ({ query }) => {
     scope: SCOPES.some(([value]) => value === query.scope) ? query.scope : 'reference',
     category: CATS.some(([value]) => value === query.cat) ? query.cat : 'blitz',
     eligible: false,
+    search: '',
   };
   const body = h('div');
   const overview = h('div', { class: 'rank-overview', 'aria-live': 'polite' });
   const spotlights = h('div', { class: 'rank-spotlights', 'aria-label': 'Repères du classement' });
   const note = h('p', { class: 'rank-note' });
+  const searchStatus = h('span', { class: 'rank-search-status', 'aria-live': 'polite' });
+  let currentRows = [];
+
+  function renderRows() {
+    const filteredRows = filterRankingRows(currentRows, st.search);
+    searchStatus.textContent = st.search.trim()
+      ? `${fmtNum(filteredRows.length)} résultat${filteredRows.length === 1 ? '' : 's'} sur ${fmtNum(currentRows.length)}`
+      : `${fmtNum(currentRows.length)} joueur${currentRows.length === 1 ? '' : 's'}`;
+    body.replaceChildren(rankingTable(filteredRows, {
+      scope: st.scope,
+      showGain: st.scope === 'progression',
+      searchTerm: st.search.trim(),
+    }));
+  }
 
   function renderOverview(rows, month) {
     const showGain = st.scope === 'progression';
@@ -136,6 +167,8 @@ export default ({ query }) => {
   }
 
   async function load() {
+    currentRows = [];
+    searchStatus.textContent = 'Chargement…';
     body.replaceChildren(loading());
     try {
       const month = new Date().toISOString().slice(0, 7);
@@ -159,6 +192,7 @@ export default ({ query }) => {
         }
       }
       const showGain = st.scope === 'progression';
+      currentRows = rows;
       renderOverview(rows, month);
       renderSpotlights(spotlights, rows, st.scope);
       note.textContent = rosterFallback
@@ -170,12 +204,22 @@ export default ({ query }) => {
           : st.scope === 'competitif'
             ? 'Elo calculé à partir des résultats validés des tournois en ligne du club.'
             : `Cotes issues des comptes ${SOURCE_LABELS[st.scope] ?? st.scope} associés aux profils publics.`;
-      body.replaceChildren(rankingTable(rows, { scope: st.scope, showGain }));
+      renderRows();
     } catch (error) {
       overview.replaceChildren();
+      searchStatus.textContent = '';
       body.replaceChildren(errorBox(error));
     }
   }
+
+  const searchInput = h('input', {
+    id: 'ranking-search',
+    type: 'search',
+    'aria-label': 'Rechercher dans le classement',
+    placeholder: 'Nom, pays, plateforme, rang ou cote…',
+    autocomplete: 'off',
+    oninput: (event) => { st.search = event.target.value; renderRows(); },
+  });
 
   const root = wrap(
     pageHead('Classements', 'Les rangs, les cotes et la progression des joueurs du club, par cadence et par source.'),
@@ -189,6 +233,10 @@ export default ({ query }) => {
     h('div', { class: 'field check rank-eligibility' }, h('label', null,
       h('input', { type: 'checkbox', onchange: (event) => { st.eligible = event.target.checked; load(); } }),
       'Joueurs éligibles aux récompenses')),
+    h('div', { class: 'rank-search', role: 'search', 'aria-label': 'Rechercher un joueur dans le classement' },
+      h('label', { class: 'rank-filter-label', for: 'ranking-search' }, 'Rechercher un joueur'),
+      searchInput,
+      searchStatus),
     note, body);
   load();
   return root;
