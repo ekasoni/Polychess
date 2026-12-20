@@ -7,7 +7,7 @@ const AUTH_ERRORS = [
   [/invalid login credentials/i, 'E-mail ou mot de passe incorrect.'], [/email not confirmed/i, 'Confirmez d\'abord votre adresse e-mail : ouvrez le message que nous vous avons envoyé.'],
   [/already registered|already been registered/i, 'Un compte existe déjà avec cette adresse. Connectez-vous ou réinitialisez votre mot de passe.'],
   [/password.*(short|weak|least)|weak password/i, 'Mot de passe trop faible : utilisez au moins 8 caractères.'], [/rate limit|too many/i, 'Trop de tentatives. Patientez une minute puis réessayez.'],
-  [/invalid email|unable to validate email/i, 'Adresse e-mail invalide.'], [/signups not allowed|disabled/i, 'Les inscriptions sont désactivées pour le moment.'],
+  [/invalid email|unable to validate email/i, 'Adresse e-mail invalide.'], [/invalid.*(otp|token)|otp.*(invalid|expired)/i, 'Code de vérification invalide ou expiré. Demandez un nouveau code.'], [/signups not allowed|disabled/i, 'Les inscriptions sont désactivées pour le moment.'],
 ];
 const frMsg = (e) => { const m = e?.message ?? ''; return AUTH_ERRORS.find(([re]) => re.test(m))?.[1] ?? toApiError(e).message; };
 
@@ -18,7 +18,7 @@ export default ({ query }) => {
   const msg = h('div', { role: 'status', 'aria-live': 'polite' });
   const say = (text, tone = 'ok') => msg.replaceChildren(text ? h('div', { class: `alert ${tone}` }, text) : '');
   const form = (fields, label, onSubmit) => {
-    const f = h('form', { novalidate: false, onsubmit: async (e) => { e.preventDefault(); say(''); const btn = f.querySelector('button[type=submit]'); btn.disabled = true; try { await onSubmit(readForm(f)); } catch (err) { say(frMsg(err), 'bad'); } finally { btn.disabled = false; } } }, ...fields, h('div', { class: 'form-actions' }, h('button', { class: 'btn', type: 'submit' }, label)));
+    const f = h('form', { novalidate: false, onsubmit: async (e) => { e.preventDefault(); say(''); const btn = f.querySelector('button[type=submit]'); btn.disabled = true; try { const next = await onSubmit(readForm(f)); if (next?.nodeType === 1) f.replaceWith(next); } catch (err) { say(frMsg(err), 'bad'); } finally { btn.disabled = false; } } }, ...fields, h('div', { class: 'form-actions' }, h('button', { class: 'btn', type: 'submit' }, label)));
     return f;
   };
   const afterSignIn = async () => { await refreshState(); toast('Connexion réussie.', 'ok'); navigate(next); };
@@ -33,12 +33,20 @@ export default ({ query }) => {
     if ((v.password ?? '').length < 8) throw new Error('Weak password: au moins 8 caractères');
     const { data, error } = await db.auth.signUp({ email: v.email, password: v.password, options: { data: { display_name: v.name }, emailRedirectTo: redirectTo } });
     if (error) throw error;
-    if (data.session) { await afterSignIn(); } else say('Compte créé. Ouvrez le message de confirmation envoyé à votre adresse, puis revenez vous connecter.');
+    if (data.session) { await afterSignIn(); return; }
+    say('Compte créé. Saisissez le code de vérification reçu par e-mail pour activer votre compte.');
+    return form([
+      field({ label: 'Adresse e-mail', name: 'email', type: 'email', value: v.email, required: true, autocomplete: 'email' }),
+      field({ label: 'Code de vérification', name: 'otp', required: true, hint: 'Code reçu dans votre boîte e-mail.' }),
+    ], 'Vérifier mon adresse', async (code) => {
+      const { error: verifyError } = await db.auth.verifyOtp({ email: code.email, token: code.otp.trim(), type: 'signup' });
+      if (verifyError) throw verifyError;
+      await afterSignIn();
+    });
   });
 
-  const magic = () => form([field({ label: 'Adresse e-mail', name: 'email', type: 'email', required: true, hint: 'Nous vous envoyons un lien de connexion, sans mot de passe.' })], 'Recevoir un lien',
-    async (v) => { const { error } = await db.auth.signInWithOtp({ email: v.email, options: { emailRedirectTo: redirectTo } }); if (error) throw error; say('Lien envoyé. Ouvrez votre boîte mail sur cet appareil.'); });
+
 
   return wrap(h('div', { class: 'panel', style: { maxWidth: '520px', margin: '0 auto' } }, h('h1', { style: { fontSize: '1.8rem' } }, 'Connexion'),
-    tabs([{ label: 'Connexion', render: signIn }, { label: 'Créer un compte', render: signUp }, { label: 'Lien par e-mail', render: magic }]), msg));
+    tabs([{ label: 'Connexion', render: signIn }, { label: 'Créer un compte', render: signUp }]), msg));
 };
