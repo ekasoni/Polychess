@@ -1,5 +1,10 @@
-// Clé publishable destinée au navigateur ; aucune clé de service ne doit se trouver ici.
-export const SUPABASE_URL = 'https://tqjnzkhxgktrjzvnnlqj.supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_mrh8eX8EgD3SguwqBdccxw_dLTGnc9m';
-// URL publique B2 optionnelle, sans slash final. Laisser vide pour conserver Supabase Storage.
-export const MEDIA_PUBLIC_BASE = '';
+// Configuration publique fournie par le serveur : aucun secret Neon n'est exposé au navigateur.
+const response = await fetch('/api/config', { cache: 'no-store' });
+if (!response.ok) throw new Error('Configuration PolyChess indisponible. Vérifiez les variables Neon sur le serveur.');
+const runtime = await response.json();
+
+export const NEON_DATABASE_URL = String(runtime.neonDatabaseUrl || '').replace(/\/$/, '');
+export const MEDIA_PUBLIC_BASE = String(runtime.mediaPublicBase || '').replace(/\/$/, '');
+export const LEGACY_MEDIA_PUBLIC_BASE = String(runtime.legacyMediaPublicBase || '').replace(/\/$/, '');
+
+if (!NEON_DATABASE_URL) throw new Error('NEON_DATABASE_URL n’est pas configurée sur le serveur.');
