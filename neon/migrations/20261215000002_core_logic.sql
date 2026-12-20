@@ -38,7 +38,7 @@ declare uid uuid := auth.uid(); e text;
 begin
   if uid is null then return 'système'; end if;
   if public.is_admin() then
-    select email into e from auth.users where id = uid;
+    select email into e from public.neon_compat_users where id = uid;
     return 'admin:' || coalesce(e, uid::text);
   end if;
   return 'joueur:' || coalesce((select id::text from public.players where user_id = uid), uid::text);
