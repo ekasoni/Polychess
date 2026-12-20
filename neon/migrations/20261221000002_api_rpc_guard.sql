@@ -73,6 +73,14 @@ begin
   return public.account_rename(p_account, p_profile, p_actor, p_reason);
 end $$;
 
+revoke all on function public.api_account_link_precheck(uuid,text,text) from public, anon;
+revoke all on function public.api_account_link(uuid,text,text,text,text) from public, anon;
+revoke all on function public.api_account_profile_check(bigint,jsonb) from public, anon;
+revoke all on function public.api_account_save_ratings(bigint,text,jsonb) from public, anon;
+revoke all on function public.api_register_tournament_for(bigint,uuid,boolean) from public, anon;
+revoke all on function public.api_tournament_set_external(bigint,text,text,text) from public, anon;
+revoke all on function public.api_account_rename(bigint,jsonb,text,text) from public, anon;
+
 grant execute on function public.api_account_link_precheck(uuid,text,text) to authenticated;
 grant execute on function public.api_account_link(uuid,text,text,text,text) to authenticated;
 grant execute on function public.api_account_profile_check(bigint,jsonb) to authenticated;
