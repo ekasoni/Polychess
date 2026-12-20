@@ -23,7 +23,7 @@
 ## Travaux effectués
 
 - Neon Managed Auth activé sur le projet et sur la branche de test.
-- Inscription email/mot de passe activée ; vérification email désactivée sur l'environnement de test.
+- Inscription email/mot de passe activée sur l'environnement de test, avec vérification email par OTP obligatoire pour empêcher le rattachement d'un profil sur simple déclaration d'adresse. Cette vérification concerne l'adresse de connexion, pas les comptes Chess.com/Lichess.
 - Neon Data API activée sur les branches de test et de production.
 - Schéma applicatif déployé sur la branche de test : 33 tables, 52 fonctions SQL et RLS activé sur les 33 tables.
 - Migrations Neon adaptées ajoutées dans `neon/migrations`.
