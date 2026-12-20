@@ -21,6 +21,25 @@ function stat(label, value, detail = '') {
   return h('div', { class: 'rank-stat' }, h('span', label), h('strong', value), detail ? h('small', detail) : null);
 }
 
+function spotlight(label, player, value, detail, tone) {
+  return h('article', { class: `rank-spotlight rank-spotlight--${tone}` },
+    h('span', { class: 'rank-spotlight-label' }, label),
+    player ? h('a', { class: 'rank-spotlight-player', href: `#/joueurs/${encodeURIComponent(player.player_id)}` }, avatar(player, 'sm'), h('strong', player.name)) : h('strong', 'En attente'),
+    h('b', value), h('small', detail));
+}
+
+function renderSpotlights(node, rows, scope) {
+  const ranked = rows.filter((player) => player.rating != null || player.points != null);
+  const leader = ranked[0];
+  const mover = [...ranked].sort((a, b) => Number(b.gain ?? -Infinity) - Number(a.gain ?? -Infinity)).find((player) => Number(player.gain) > 0);
+  const newcomer = ranked.find((player) => player.history_available && (!Number.isInteger(Number(player.previous_rank)) || Number(player.previous_rank) <= 0));
+  node.replaceChildren(
+    spotlight('Leader actuel', leader, leader ? (scope === 'competitif' ? `${fmtNum(leader.points, 1)} pts` : fmtRating(leader.rating)) : '—', leader?.name ?? 'Le classement se construit', 'leader'),
+    spotlight('Plus forte progression', mover, mover ? signedElo(mover.gain) : '—', mover ? 'sur la période sélectionnée' : 'Aucune progression disponible', 'up'),
+    spotlight('Nouvel entrant', newcomer, newcomer ? `#${newcomer.rank}` : '—', newcomer?.name ?? 'Historique en attente', 'new'),
+  );
+}
+
 function playerRow(player, { scope, showGain }) {
   const country = countryLabel(player.country);
   const source = SOURCE_LABELS[player.source] ?? (scope === 'competitif' ? 'Tournois PolyChess' : 'Compte associé');
@@ -95,6 +114,7 @@ export default ({ query }) => {
   };
   const body = h('div');
   const overview = h('div', { class: 'rank-overview', 'aria-live': 'polite' });
+  const spotlights = h('div', { class: 'rank-spotlights', 'aria-label': 'Repères du classement' });
   const note = h('p', { class: 'rank-note' });
 
   function renderOverview(rows, month) {
@@ -140,6 +160,7 @@ export default ({ query }) => {
       }
       const showGain = st.scope === 'progression';
       renderOverview(rows, month);
+      renderSpotlights(spotlights, rows, st.scope);
       note.textContent = rosterFallback
         ? 'Aucune cote Elo importée pour le moment. Les profils publics sont affichés sans leur attribuer de classement fictif.'
         : showGain
@@ -159,6 +180,7 @@ export default ({ query }) => {
   const root = wrap(
     pageHead('Classements', 'Les rangs, les cotes et la progression des joueurs du club, par cadence et par source.'),
     overview,
+    spotlights,
     h('div', { class: 'rank-controls' },
       h('div', { class: 'rank-filter' }, h('span', { class: 'rank-filter-label' }, 'Classement'),
         segmented(SCOPES, st.scope, (value) => { st.scope = value; load(); })),

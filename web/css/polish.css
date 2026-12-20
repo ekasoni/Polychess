@@ -527,6 +527,20 @@ input:focus, select:focus, textarea:focus { outline-color: var(--gold); border-c
   }
 }
 
+/* ---- Ranking spotlight : repères FIDE / FIFA ---- */
+.rank-spotlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 18px; }
+.rank-spotlight { display: grid; min-height: 142px; align-content: space-between; gap: 10px; padding: 16px; border: 1px solid var(--line); border-top: 2px solid var(--spotlight-color, var(--gold)); border-radius: 9px; background: color-mix(in srgb, var(--coal) 88%, var(--slate)); }
+.rank-spotlight--leader { --spotlight-color: var(--gold); }
+.rank-spotlight--up { --spotlight-color: var(--ok); }
+.rank-spotlight--new { --spotlight-color: var(--congo-blue); }
+.rank-spotlight-label { color: var(--dim); font: 600 .68rem var(--font-mono); letter-spacing: .11em; text-transform: uppercase; }
+.rank-spotlight-player { display: flex; min-width: 0; align-items: center; gap: 9px; color: var(--bone); text-decoration: none; }
+.rank-spotlight-player:hover { color: var(--gold); }
+.rank-spotlight-player strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-spotlight > b { color: var(--spotlight-color); font: 700 1.45rem var(--font-mono); }
+.rank-spotlight > small { color: var(--dim); font-size: .74rem; }
+@media (max-width: 700px) { .rank-spotlights { grid-template-columns: 1fr; } .rank-spotlight { min-height: 0; grid-template-columns: 1fr auto; align-items: center; } .rank-spotlight-label, .rank-spotlight-player, .rank-spotlight > small { grid-column: 1; } .rank-spotlight > b { grid-column: 2; grid-row: 1 / span 2; } }
+
 
 .tournament-filters { margin-bottom: 18px; }
 .tournament-filters .seg { max-width: 100%; }
