@@ -1,62 +1,68 @@
 # Migration PolyChess vers Neon
 
-> Statut : préparation technique — aucune bascule de production effectuée.
+> État : intégration applicative en cours sur une branche isolée. Aucune bascule de production ni import des données membres n'a été effectué.
 
-## Dépôt et environnement ciblés
+## Dépôt et environnements
 
 - Dépôt : `ekasoni/Polychess`
 - Branche de travail : `feature/neon-auth-migration`
-- Branche de production : `main`
-- Projet Neon : `Polychess` (`bitter-dew-25578320`)
-- Branche Neon de production : `production`
+- Production Git : `main` (inchangée)
+- Projet Neon : `Polychess`
 - Branche Neon de test : `polychess-neon-migration-test`
+- Branche Neon de production : `production`
 
-## Architecture constatée
+## Architecture en cours
 
-Le site est une application HTML/JavaScript sans bundler, servie par `server.mjs`.
-Le client `web/js/api.js` utilise actuellement Supabase pour :
-- Authentification et sessions ;
-- accès PostgREST/RPC ;
-- fonctions Edge `player-api` et `admin-api` ;
-- stockage `media`.
+- Frontend : client `@neon/neon-js/supabase` via ESM CDN, pour conserver les appels Auth et PostgREST compatibles.
+- Authentification : Neon Managed Auth (Better Auth).
+- Données : Neon Data API / PostgREST.
+- Routes serveur : Node `/api/player-api` et `/api/admin-api`.
+- Médias : Backblaze B2 pour les nouveaux uploads ; l'ancien bucket Supabase reste temporairement utilisé en lecture publique pour les chemins historiques.
+- Comptes Chess.com et Lichess : identifiants liés aux profils PolyChess existants.
 
-Le serveur Node valide actuellement les jetons avec `/auth/v1/user` et vérifie les administrateurs via le RPC Supabase `is_admin`.
-Les migrations SQL dépendent de `auth.users`, `auth.uid()`, des rôles Postgres, de Storage et de `pg_cron/pg_net/Vault`.
+## Travaux effectués
 
-## Préparation Neon effectuée
+- Neon Managed Auth activé sur le projet et sur la branche de test.
+- Inscription email/mot de passe activée ; vérification email désactivée sur l'environnement de test.
+- Neon Data API activée sur les branches de test et de production.
+- Schéma applicatif déployé sur la branche de test : 33 tables, 52 fonctions SQL et RLS activé sur les 33 tables.
+- Migrations Neon adaptées ajoutées dans `neon/migrations`.
+- Les clés étrangères `players.user_id` et `admins.user_id` pointent vers `neon_auth."user"(id)`.
+- Vue `public.neon_compat_users` créée pour les fonctions historiques qui lisaient `auth.users`.
+- Client web remplacé par le client Neon compatible Supabase.
+- Routes Node pour les actions joueur et administrateur ajoutées.
+- RPC sensibles encapsulées dans des wrappers qui contrôlent le propriétaire du profil ou le rôle administrateur.
+- Les wrappers privilégiés sont exécutables par `authenticated` uniquement ; l'accès `anon` et `PUBLIC` est révoqué.
 
-- Managed Better Auth est déjà provisionné sur le projet Neon.
-- Connexion email/mot de passe activée ; l'inscription sans vérification email est actuellement configurée.
-- Neon Data API activée sur la branche de production et sur la branche de test, avec le schéma `public`.
-- La branche Neon de test est isolée de la production.
+## Variables Render à configurer lors de la bascule
 
-## Stratégie de migration
+Les deux URL doivent pointer vers la même branche Neon :
 
-1. Porter le schéma PostgreSQL et les fonctions SQL vers Neon, en remplaçant les dépendances Supabase (`auth.users`, `auth.uid`, rôles, Storage, cron).
-2. Créer une compatibilité d'identité entre `neon_auth.user` et les clés `user_id` utilisées par PolyChess ; préserver les UUID des utilisateurs lors de l'import si possible.
-3. Remplacer le client par `@neon/neon-js/supabase` (adaptateur compatible Supabase) après validation du schéma et des politiques RLS.
-4. Porter les Edge Functions vers des routes Node sécurisées ou Neon Functions : `player-api`, `admin-api`, `sync-worker`.
-5. Remplacer Supabase Storage par Backblaze B2 (ou un stockage objet choisi), sans casser les URL des images existantes.
-6. Importer les données réelles, vérifier les relations, les comptes et les classements, puis seulement planifier la bascule.
-7. Mettre à jour Render et les secrets hors du dépôt.
+- `NEON_DATABASE_URL` : URL HTTPS de base Neon, au format `https://<endpoint>.<region>.aws.neon.tech/neondb`, sans identifiant ni mot de passe.
+- `NEON_DATA_API_URL` : URL Data API complète, au format `https://<endpoint>.apirest.<region>.aws.neon.tech/neondb/rest/v1`.
+- `LEGACY_MEDIA_PUBLIC_BASE` : URL publique du bucket historique, conservée uniquement pour lire les anciens médias.
 
-## Blocage avant bascule
+Ne jamais utiliser une chaîne de connexion PostgreSQL privée dans le navigateur. Ne jamais placer de mot de passe, clé de service ou secret dans Git.
 
-Le dépôt contient les migrations et le code, mais le projet Neon connecté ne contient actuellement que les tables internes `neon_auth` : le schéma applicatif et les données PolyChess n'y sont pas encore importés.
+Les valeurs de production ne doivent être activées sur Render qu'après import et vérification du schéma et des données.
 
-Une migration complète des données nécessite un export SQL fiable du projet Supabase actuel (ou une connexion source autorisée). Les mots de passe Supabase ne sont pas transférables directement vers Managed Better Auth : les membres devront créer un nouveau mot de passe ou utiliser un fournisseur OAuth compatible.
+## Points restant à terminer avant la production
 
-Ne jamais :
-- remplacer `main` avant les tests ;
-- supprimer les ressources Supabase ;
-- committer une URL PostgreSQL avec mot de passe, clé privée ou secret ;
-- activer des accès anonymes globaux pour contourner les politiques RLS ;
-- annoncer la migration comme terminée tant que l'inscription, la connexion, les profils, les classements, les tournois, les médias et les tâches automatiques ne sont pas validés.
+1. Exporter les données réelles Supabase (schéma déjà fourni, mais pas les données).
+2. Importer les profils, tournois, comptes externes, historiques Elo, récompenses et paramètres dans Neon.
+3. Rapprocher les anciens comptes Supabase par email confirmé. Les anciens hash de mots de passe ne sont pas transférables vers Better Auth ; les membres devront créer un nouveau mot de passe ou se réauthentifier.
+4. Tester réellement inscription, connexion, session persistante, récupération du mot de passe et rattachement du profil.
+5. Migrer le worker de synchronisation `sync-worker` et son ordonnanceur depuis Supabase/pg_cron vers un worker Node/Render sécurisé. Le worker actuel et les tâches planifiées ne doivent pas être considérés comme migrés.
+6. Migrer la sauvegarde `scripts/backup-b2.mjs`, qui utilise encore l'ancienne RPC Supabase.
+7. Transférer les médias historiques vers B2 et vérifier toutes les URL avant de retirer le bucket Supabase.
+8. Configurer les origines autorisées Neon Auth pour le domaine PolyChess et configurer Google OAuth uniquement si cette option est souhaitée.
+9. Exécuter les tests automatisés, les tests de sécurité RLS et les tests de bout en bout sur la branche de test.
+10. Effectuer la bascule Render vers la branche Neon de production après validation.
 
-## Variables à configurer hors Git
+## Règles de sécurité
 
-- `NEON_DATABASE_URL` : URL HTTPS de base utilisée par le SDK Neon dans le navigateur (sans identifiants).
-- `DATABASE_URL` : chaîne PostgreSQL privée, uniquement côté serveur.
-- `NEON_AUTH_URL` et `NEON_DATA_API_URL` : seulement si les URL séparées sont utilisées.
-- Secrets de plateformes et de stockage : conservés côté serveur/Render.
-
+- Ne pas accorder les RPC privilégiées directement à `anon` ou `PUBLIC`.
+- Les wrappers `api_*` doivent vérifier `auth.uid()` et l'appartenance au profil, ou exiger `public.is_admin()`.
+- Les secrets externes (Lichess, Discord, B2) restent côté serveur.
+- Ne pas supprimer Supabase ni modifier `main` avant la bascule complète.
+- Ne pas annoncer la migration comme terminée avant d'avoir testé les parcours réels et les tâches en arrière-plan.
