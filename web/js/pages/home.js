@@ -3,6 +3,7 @@ import { q, db, rpc, siteSettings, mediaUrl, state } from '../api.js';
 import { ladder, fixture, newsItem, section, publishedNews, rankingRows } from './_common.js';
 import { archiveGallery } from './gallery-archive.js';
 import { galleryCarousel } from './gallery-carousel.js';
+import { TOURNAMENT_ARCHIVE } from './tournament-archive.js';
 
 export default async () => {
   const [site, topResult, tournaments, news, sponsors, counts] = await Promise.all([
@@ -37,7 +38,16 @@ export default async () => {
       h('div', { class: 'hero-ranking-head' }, h('div', null, h('span', { class: 'hero-ranking-kicker' }, 'À suivre'), h('h2', 'Le classement du club')), h('a', { class: 'hero-ranking-more', href: '#/classements' }, 'Tout voir ', h('span', { 'aria-hidden': 'true' }, '↗'))),
       top.length ? ladder(top.slice(0, 3)) : emptyState('Aucun joueur public', 'Les joueurs apparaîtront ici dès la publication de leurs profils.'))));
 
-  return h('div', null, hero,
+  const featuredEvent = TOURNAMENT_ARCHIVE.find((event) => event.id === 'grand8-2026');
+  const featuredEventCard = featuredEvent ? h('section', { class: 'wrap home-featured-event', 'aria-labelledby': 'home-featured-event-title' },
+    h('div', { class: 'home-featured-event-copy' },
+      h('span', { class: 'home-featured-event-kicker' }, 'Tournoi passé · saison 2026'),
+      h('h2', { id: 'home-featured-event-title' }, featuredEvent.title),
+      h('p', featuredEvent.description),
+      h('time', { class: 'home-featured-event-date' }, `Terminé le ${featuredEvent.date}`)),
+    h('a', { class: 'btn home-featured-event-link', href: featuredEvent.url, target: '_blank', rel: 'noopener noreferrer' }, 'Voir le tournoi sur Tornelo', h('span', { 'aria-hidden': 'true' }, ' ↗'))) : null;
+
+  return h('div', null, hero, featuredEventCard,
     section('Prochains tournois', tournaments.length ? h('ul', { class: 'fixtures' }, tournaments.map(fixture)) : emptyState('Aucun tournoi annoncé', 'Le prochain rendez-vous sera publié ici.'), h('a', { href: '#/tournois' }, 'Tous les tournois')),
     section('La vie du club en images', h('div', { class: 'home-slideshow' },
       h('p', { class: 'small home-slideshow-intro' }, 'Quelques moments du Tournoi Bingane 2025, entre concentration, compétition et convivialité.'),

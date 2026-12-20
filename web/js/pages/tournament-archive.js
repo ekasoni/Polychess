@@ -1,6 +1,7 @@
 export const TOURNAMENT_ARCHIVE = [
   {
     season: 2026,
+    id: 'grand8-2026',
     title: 'Grand 8 de PolyChess',
     format: 'Qualification officielle',
     date: '10 juillet 2026',

@@ -7,6 +7,9 @@ test('l’archive contient les six événements fournis pour les saisons 2025 et
   assert.deepEqual([...new Set(TOURNAMENT_ARCHIVE.map((event) => event.season))].sort(), [2025, 2026]);
   assert.equal(TOURNAMENT_ARCHIVE.filter((event) => event.season === 2025).length, 3);
   assert.equal(TOURNAMENT_ARCHIVE.filter((event) => event.season === 2026).length, 3);
+  const featured = TOURNAMENT_ARCHIVE.find((event) => event.id === 'grand8-2026');
+  assert.equal(featured?.title, 'Grand 8 de PolyChess');
+  assert.match(featured?.url ?? '', /^https:\/\/tornelo\.com\//);
 });
 
 test('les sources externes restent celles fournies et les événements sans lien restent sans lien', () => {
