@@ -44,7 +44,7 @@ export function createNeonStore(token) {
       return request(`rpc/${name}`, { method: 'POST', body: args });
     },
     getAccount: (id) => first('external_accounts', {
-      select: 'id,player_id,platform,username,status,last_checked_at,external_uid,verified_at',
+      select: 'id,player_id,platform,username,status,last_checked_at,verified_at',
       id: `eq.${Number(id)}`,
     }),
     getAccountsOfPlayer: (playerId) => rows('external_accounts', {
