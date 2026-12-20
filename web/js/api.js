@@ -5,11 +5,10 @@
 //  - Les erreurs sont toujours des ApiError avec un message français affichable tel quel.
 //  - Les images sont stockées dans le bucket public « media » ; la base garde le CHEMIN (ex. « news/abc.webp »)
 //    ou une URL http(s) complète (données migrées) ; mediaUrl() produit l'URL à afficher.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, MEDIA_PUBLIC_BASE } from '../config.js';
+import { NEON_DATABASE_URL, MEDIA_PUBLIC_BASE, LEGACY_MEDIA_PUBLIC_BASE } from '../config.js';
+import { createClient } from 'https://esm.sh/@neon/neon-js/supabase';
 
-export const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-});
+export const db = createClient(NEON_DATABASE_URL);
 
 export class ApiError extends Error {
   constructor(message, code = 'erreur', status = null) { super(message); this.code = code; this.status = status; }
@@ -50,15 +49,16 @@ export async function qc(builder) {
 }
 export const rpc = (name, args = {}) => q(db.rpc(name, args));
 
-/** Appelle une Edge Function (player-api, admin-api) avec le jeton de l'utilisateur. */
+/** Appelle les routes serveur PolyChess avec le jeton Better Auth géré par Neon. */
 export async function fn(name, body) {
+  if (!['player-api', 'admin-api'].includes(name)) throw new ApiError('Service inconnu.', 'requete_invalide', 400);
   const { data: { session } } = await db.auth.getSession();
   if (!session) throw new ApiError('Connectez-vous pour continuer.', 'non_authentifie', 401);
   let res;
   try {
-    res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+    res = await fetch(`/api/${name}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify(body),
     });
   } catch (e) { throw toApiError(e); }
@@ -106,11 +106,11 @@ export async function siteSettings(force = false) {
 }
 
 // ------------------------------------------------------------------ images
-const MEDIA_BASE = `${SUPABASE_URL}/storage/v1/object/public/media/`;
+const MEDIA_BASE = MEDIA_PUBLIC_BASE || LEGACY_MEDIA_PUBLIC_BASE;
 export function mediaUrl(v) {
   if (!v) return null;
   if (/^https?:\/\//i.test(v)) return v;
-  return `${MEDIA_PUBLIC_BASE || MEDIA_BASE}/${String(v).replace(/^\/+/, '')}`;
+  return MEDIA_BASE ? `${MEDIA_BASE}/${String(v).replace(/^\/+/, '')}` : null;
 }
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_SOURCE = 5 * 1024 * 1024;
@@ -137,25 +137,26 @@ export async function uploadImage(file, { folder = 'divers', maxSide = 1600 } = 
   if (folder === 'avatars' && !state.user) throw new ApiError('Connectez-vous pour envoyer une photo.');
   const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
   const session = (await db.auth.getSession()).data.session;
-  if (session) {
-    try {
-      const ticketResponse = await fetch('/api/media/upload-url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ path, contentType: blob.type }),
-      });
-      if (ticketResponse.ok) {
-        const ticket = await ticketResponse.json();
-        const uploaded = await fetch(ticket.uploadUrl, { method: 'POST', headers: { Authorization: ticket.authorizationToken, 'X-Bz-File-Name': encodeURIComponent(ticket.fileName), 'Content-Type': ticket.contentType, 'X-Bz-Content-Sha1': 'do_not_verify' }, body: blob });
-        if (!uploaded.ok) throw new Error('Backblaze a refusé l’image.');
-        return path;
-      }
-    } catch (e) {
-      console.warn('Backblaze indisponible, repli Supabase Storage.', e);
-    }
+  if (!session) throw new ApiError('Connectez-vous pour envoyer une photo.', 'non_authentifie', 401);
+  let ticketResponse;
+  try {
+    ticketResponse = await fetch('/api/media/upload-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ path, contentType: blob.type }),
+    });
+  } catch (e) { throw toApiError(e); }
+  if (!ticketResponse.ok) {
+    const detail = await ticketResponse.json().catch(() => ({}));
+    throw new ApiError(detail.error || 'Le stockage des images n’est pas configuré.', 'stockage_indisponible', ticketResponse.status);
   }
-  const { error } = await db.storage.from('media').upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
-  if (error) throw toApiError(error);
+  const ticket = await ticketResponse.json();
+  const uploaded = await fetch(ticket.uploadUrl, {
+    method: 'POST',
+    headers: { Authorization: ticket.authorizationToken, 'X-Bz-File-Name': encodeURIComponent(ticket.fileName), 'Content-Type': ticket.contentType, 'X-Bz-Content-Sha1': 'do_not_verify' },
+    body: blob,
+  });
+  if (!uploaded.ok) throw new ApiError('Backblaze a refusé l’image.', 'upload_refuse', uploaded.status);
   return path;
 }
 
