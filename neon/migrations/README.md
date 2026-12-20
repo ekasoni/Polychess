@@ -17,6 +17,7 @@ Ces migrations sont la version adaptée des migrations historiques Supabase.
 11. `20261220000002_polyfun_rls.sql`
 12. `20261221000001_neon_compat.sql`
 13. `20261221000002_api_rpc_guard.sql`
+14. `20261221000003_api_rpc_privileges.sql`
 
 Les migrations Supabase d'origine restent intactes dans `supabase/migrations`.
 
