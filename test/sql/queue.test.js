@@ -10,9 +10,12 @@ test('file de tâches : réservation atomique, temporisation progressive, 429, �
   const db = await newDb();
   const p = await addPlayer(db, 'Rep', { lichess: { name: 'rep_l', ratings: { blitz: rt(1700) } } });
   await q(db, `delete from sync_jobs`);
+  assert.equal((await q(db, `select value #>> '{}' as value from app_settings where key='sync_account_minutes'`))[0].value, '10');
   const s = await q(db, `select schedule_sync() r`);
   assert.equal(s[0].r.accounts, 0);   // vient d'être vérifié : rien à rafraîchir
-  await q(db, `update external_accounts set last_checked_at = now() - interval '7 hours'`);
+  await q(db, `update external_accounts set last_checked_at = now() - interval '9 minutes'`);
+  assert.equal((await q(db, `select schedule_sync() r`))[0].r.accounts, 0);   // pas encore dû
+  await q(db, `update external_accounts set last_checked_at = now() - interval '11 minutes'`);
   assert.equal((await q(db, `select schedule_sync() r`))[0].r.accounts, 1);
   assert.equal((await q(db, `select schedule_sync() r`))[0].r.accounts, 1);   // dédoublonné
   assert.equal((await q(db, `select count(*)::int n from sync_jobs where type='sync_account' and status='queued'`))[0].n, 1);
