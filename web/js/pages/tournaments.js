@@ -4,6 +4,29 @@ import { fixture, pageHead, wrap } from './_common.js';
 import { TOURNAMENT_ARCHIVE } from './tournament-archive.js';
 
 const UPCOMING = ['published', 'registration_open', 'registration_closed', 'in_progress', 'awaiting_results', 'results_review'];
+const EXTERNAL_TOURNAMENTS = [{
+  name: 'VUVU 2e Edition (2026)',
+  organizer: 'Zuka Chess Academy New',
+  starts_at: '2026-12-20T20:30:00+01:00',
+  date_label: '20 décembre 2026, 20 h 30 (Africa/Kinshasa)',
+  description: 'Tournoi de fin d’année pour les joueurs de la Ligue Ouest du Kongo Central, avec deux places qualificatives pour la prochaine édition du tournoi provincial masculin.',
+  url: 'https://tornelo.com/chess/orgs/zuka-chess-academy-new/events/vuvu-2e-edition-2026-',
+  status: 'in_progress',
+}];
+
+function externalFixture(event) {
+  const [label, tone] = T_STATUS[event.status] ?? ['Tournoi externe', ''];
+  return h('li', { class: 'fixture' },
+    h('div', { class: 'sq', 'aria-hidden': 'true' }, h('b', '20'), h('span', 'déc.')),
+    h('div', null,
+      h('h3', h('a', { href: event.url, target: '_blank', rel: 'noopener noreferrer' }, event.name)),
+      h('div', { class: 'meta' }, h('span', event.organizer), h('span', 'Tornelo · tournoi externe')),
+      h('p', { class: 'small' }, event.date_label),
+      h('p', { class: 'small' }, event.description),
+      h('a', { class: 'small', href: event.url, target: '_blank', rel: 'noopener noreferrer' }, 'Voir le tournoi et ses résultats sur Tornelo ↗')),
+    h('span', { class: `badge ${tone}` }, label));
+}
+
 export default async () => {
   const all = await q(db.from('tournament_overview').select('*').neq('status', 'draft').order('starts_at', { ascending: false }).limit(200));
   const out = h('div'); let mode = 'upcoming';
@@ -26,8 +49,12 @@ export default async () => {
   };
   const render = () => {
     const rows = mode === 'archive' ? [] : all.filter((t) => (mode === 'upcoming' ? UPCOMING.includes(t.status) : mode === 'done' ? t.status === 'completed' : true));
-    if (mode === 'upcoming') rows.sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
-    const currentContent = rows.length ? h('ul', { class: 'fixtures' }, rows.map(fixture)) : emptyState(mode === 'upcoming' ? 'Aucun tournoi à venir' : 'Aucun tournoi', 'Revenez bientôt : le calendrier est mis à jour par les organisateurs.');
+    const entries = rows.map((event) => ({ event, external: false }));
+    if (mode === 'upcoming' || mode === 'all') {
+      entries.push(...EXTERNAL_TOURNAMENTS.map((event) => ({ event, external: true })));
+      entries.sort((a, b) => new Date(a.event.starts_at) - new Date(b.event.starts_at));
+    }
+    const currentContent = entries.length ? h('ul', { class: 'fixtures' }, entries.map(({ event, external }) => external ? externalFixture(event) : fixture(event))) : emptyState(mode === 'upcoming' ? 'Aucun tournoi à venir' : 'Aucun tournoi', 'Revenez bientôt : le calendrier est mis à jour par les organisateurs.');
     out.replaceChildren(...(mode === 'archive' ? [] : [currentContent]));
     archives.replaceChildren(...(['done', 'archive', 'all'].includes(mode) ? [renderArchives()] : []));
   };
