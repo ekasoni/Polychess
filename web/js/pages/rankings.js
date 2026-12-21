@@ -16,6 +16,7 @@ const SOURCE_LABELS = {
   lichess: 'Lichess', competitif: 'Tournois PolyChess',
 };
 const PAGE_SIZE = 25;
+const CURRENT_REFRESH_MS = 60_000;
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 const monthStart = (month) => `${month}-01`;
 const optional = async (promise, fallback) => { try { return await promise; } catch { return fallback; } };
@@ -53,7 +54,7 @@ function renderRankingTable(rows, status) {
         h('th', { scope: 'col', class: 'rank-v2-platform' }, 'Lichess'),
         h('th', { scope: 'col', class: 'rank-v2-elo' }, 'Elo PolyChess'),
         h('th', { scope: 'col', class: 'rank-v2-points' }, 'Points PolyFun'),
-        h('th', { scope: 'col' }, 'Variation Elo'))),
+        h('th', { scope: 'col', class: 'rank-v2-gain-heading' }, 'Elo depuis le 1er du mois'))),
       h('tbody', rows.map((row) => h('tr', { class: row.rank <= 3 ? `rank-v2-row rank-v2-row--${row.rank}` : 'rank-v2-row' },
         h('td', { class: 'rank-v2-position' },
           h('strong', String(row.rank).padStart(2, '0')),
@@ -70,7 +71,7 @@ function renderRankingTable(rows, status) {
         h('td', { class: 'rank-v2-platform', 'data-label': 'Lichess' }, platformRating(row.lichess_rating)),
         h('td', { class: 'rank-v2-elo', 'data-label': 'Elo PolyChess' }, fmtRating(row.rating)),
         h('td', { class: 'rank-v2-points', 'data-label': 'Points PolyFun' }, row.points == null ? '—' : fmtNum(row.points, 1)),
-        h('td', { class: 'rank-v2-gain', 'data-label': 'Variation Elo' },
+        h('td', { class: 'rank-v2-gain', 'data-label': 'Elo depuis le 1er du mois' },
           h('span', { class: Number(row.gain) > 0 ? 'rank-v2-up' : Number(row.gain) < 0 ? 'rank-v2-down' : '' }, deltaElo(row.gain))))))));
 }
 
@@ -111,7 +112,8 @@ function methodDetails() {
     h('div', { class: 'rank-v2-method-body' },
       h('p', null, h('strong', 'Elo PolyChess de référence : '), 'moyenne des cotes Chess.com et Lichess disponibles pour la cadence sélectionnée. Une donnée absente est indiquée « — »; une cote provisoire ou ancienne reste signalée. La vue Général reprend l’agrégat des cadences calculé par le RPC existant; Bullet, Blitz et Rapide restent consultables séparément.'),
       h('p', null, h('strong', 'Points PolyFun : '), 'crédits distincts de l’Elo, attribués selon le barème des tournois validés. Ils ne servent pas à calculer la colonne Elo.'),
-      h('p', null, h('strong', 'Mouvements : '), 'variation de rang comparée aux relevés antérieurs disponibles. La variation Elo mensuelle n’est affichée que lorsqu’elle provient des snapshots et de la fonction de progression existants.'),
+      h('p', null, h('strong', 'Évolution Elo du mois : '), 'points Elo gagnés ou perdus depuis le début du mois, calculés depuis les snapshots réels par la fonction de progression existante. Le chiffre est actualisé toutes les 60 secondes tant que cette page reste ouverte et visible; « — » signifie que les snapshots ne permettent pas encore de calculer une variation fiable.'),
+      h('p', null, h('strong', 'Mouvements de rang : '), 'variation de rang comparée aux relevés antérieurs disponibles.'),
       h('p', null, h('strong', 'MVP : '), 'résultat sauvegardé par le calcul mensuel PolyChess. Par cadence, le score existant est S = 0,4 × (pic − départ) + 0,6 × (fin − départ), avec seuil minimal de parties et contrôle d’éligibilité. Le MVP général utilise une moyenne de scores standardisés par cadence. Aucun indicateur de régularité n’est inventé.'),
       h('p', null, h('strong', 'Archives : '), 'un mois n’est proposé que si son snapshot de classement est conservé. Les archives ne sont pas reconstituées à partir des cotes actuelles.')));
 }
@@ -224,7 +226,7 @@ export default () => {
     setSelectOptions(countrySelect, countryOptions, state.country);
     setSelectOptions(positionSelect, [['all','Toutes les positions'],['10','Top 10'],['25','Top 25'],['50','Top 50'],['100','Top 100']], state.position);
     setSelectOptions(movementSelect, [['all','Tous les mouvements'],['up','En hausse'],['down','En baisse'],['same','Stable'],['new','Nouveau']], state.movement);
-    setSelectOptions(sortSelect, [['position','Rang'],['rating','Elo PolyChess'],['points','Points PolyFun'],['progression','Variation Elo']], state.sort);
+    setSelectOptions(sortSelect, [['position','Rang'],['rating','Elo PolyChess'],['points','Points PolyFun'],['progression','Elo depuis le 1er du mois']], state.sort);
     const filtered = filterRankingRows(allRows, { query: state.query, country: state.country, position: state.position, movement: state.movement });
     const sorted = sortRankingRows(filtered, state.sort);
     const pageInfo = paginateRankingRows(sorted, state.page, PAGE_SIZE);
@@ -280,7 +282,9 @@ export default () => {
     const archiveStatus = archiveReady ? '' : ' Les archives mensuelles ne sont pas encore disponibles; le classement courant reste consultable.';
     periodNote.textContent = (cat === 'all'
       ? 'Général : synthèse fournie par le classement PolyChess existant. Les trois cadences restent consultables séparément; tiret = donnée indisponible.'
-      : `${TABS.find((tab) => tab.value === cat)?.label ?? cat} : cotes de cette cadence uniquement. Points PolyFun comptabilisés séparément des Elo.`) + archiveStatus;
+      : `${TABS.find((tab) => tab.value === cat)?.label ?? cat} : cotes de cette cadence uniquement. Points PolyFun comptabilisés séparément des Elo.`)
+      + (state.period === 'current' ? ' Elo du mois = points gagnés/perdus depuis le 1er; actualisation automatique chaque minute tant que la page est visible.' : '')
+      + archiveStatus;
     render();
   }
 
@@ -345,14 +349,16 @@ export default () => {
     footer.replaceChildren();
   }
 
-  async function load() {
+  async function load({ silent = false } = {}) {
     const token = ++requestToken;
     const isMvp = state.mode === 'mvp';
     search.disabled = isMvp;
     countrySelect.disabled = positionSelect.disabled = movementSelect.disabled = sortSelect.disabled = isMvp;
     if (isMvp) footer.replaceChildren();
-    board.replaceChildren(loading());
-    buildTabs();
+    if (!silent) {
+      board.replaceChildren(loading());
+      buildTabs();
+    }
     try {
       if (state.mode === 'mvp') await loadMvp(token);
       else if (state.period !== 'current') await loadArchive(token);
@@ -360,9 +366,11 @@ export default () => {
       if (token !== requestToken) return;
     } catch (error) {
       if (token !== requestToken) return;
-      allRows = [];
-      heroStats.replaceChildren();
-      board.replaceChildren(errorBox(error));
+      if (!silent) {
+        allRows = [];
+        heroStats.replaceChildren();
+        board.replaceChildren(errorBox(error));
+      }
     }
   }
 
@@ -385,7 +393,18 @@ export default () => {
   buildFilters();
   setSelectOptions(positionSelect, [['all','Toutes les positions']], 'all');
   setSelectOptions(movementSelect, [['all','Tous les mouvements']], 'all');
-  setSelectOptions(sortSelect, [['position','Rang'],['rating','Elo PolyChess'],['points','Points PolyFun'],['progression','Variation Elo']], 'position');
+  setSelectOptions(sortSelect, [['position','Rang'],['rating','Elo PolyChess'],['points','Points PolyFun'],['progression','Elo depuis le 1er du mois']], 'position');
   refreshPeriods().then(load);
+  const refreshCurrentPeriod = () => {
+    if (!root.isConnected) {
+      window.clearInterval(refreshTimer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      return;
+    }
+    if (document.visibilityState === 'visible' && state.mode === 'ranking' && state.period === 'current') load({ silent: true });
+  };
+  const onVisibilityChange = () => { if (!document.hidden) refreshCurrentPeriod(); };
+  const refreshTimer = window.setInterval(refreshCurrentPeriod, CURRENT_REFRESH_MS);
+  document.addEventListener('visibilitychange', onVisibilityChange);
   return root;
 };

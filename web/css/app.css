@@ -443,7 +443,8 @@ pre.json { background: var(--slate); padding: 12px; border-radius: var(--radius)
 .rank-v2-elo { min-width: 105px; color: var(--rank-lime); font-size: 1.2rem; font-variant-numeric: tabular-nums; text-align: right; }
 .rank-v2-points, .rank-v2-gain { min-width: 105px; text-align: right; }
 .rank-v2-points { color: var(--rank-teal); }
-.rank-v2-gain { white-space: nowrap; }
+.rank-v2-gain { color: var(--rank-bone); font-size: .88rem; font-weight: 700; white-space: nowrap; }
+.rank-v2-gain-heading { color: var(--rank-lime) !important; }
 .rank-v2-tag { display: inline-block; margin: 5px 0 0 48px; color: var(--rank-lime); font-size: .68rem; }
 .rank-v2-tag--warn { color: var(--rank-red); }
 .rank-v2-empty { padding: 44px 20px; border: 1px dashed var(--rank-line); background: var(--rank-ink); text-align: center; }
@@ -505,7 +506,7 @@ pre.json { background: var(--slate); padding: 12px; border-radius: var(--radius)
   .rank-v2-points { grid-column: 2; grid-row: 2; text-align: left; font-size: .78rem; }
   .rank-v2-points::before { content: 'Points PolyFun '; color: var(--rank-muted); font-size: .68rem; }
   .rank-v2-gain { grid-column: 3; grid-row: 2; font-size: .78rem; }
-  .rank-v2-gain::before { content: 'Variation '; color: var(--rank-muted); font-size: .68rem; }
+  .rank-v2-gain::before { content: 'Depuis le 1er '; color: var(--rank-muted); font-size: .68rem; }
   .rank-v2-tag { margin-left: 42px; }
   .rank-v2-pagination { align-items: flex-start; flex-direction: column; }
   .rank-v2-pagination > div { width: 100%; }
