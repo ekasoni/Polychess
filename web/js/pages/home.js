@@ -53,7 +53,7 @@ function statIcon(kind) {
 function clubCarousel() {
   let index = 0;
   let timer;
-  const image = h('img', { class: 'club-carousel-image', src: CLUB_STORIES[0].image, alt: CLUB_STORIES[0].alt });
+  const image = h('img', { class: 'club-carousel-image', src: CLUB_STORIES[0].image, alt: CLUB_STORIES[0].alt, loading: 'lazy', decoding: 'async' });
   const eyebrow = h('span', { class: 'club-carousel-eyebrow' }, CLUB_STORIES[0].eyebrow);
   const title = h('h3', CLUB_STORIES[0].title);
   const text = h('p', CLUB_STORIES[0].text);
