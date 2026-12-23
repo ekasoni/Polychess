@@ -331,7 +331,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .team img, .team .ph { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--slate); border-radius: 2px; margin-bottom: 10px; display: grid; place-items: center; font: 800 2.4rem var(--font-display); color: var(--gold); }
 .team h3 { margin: 0; font-size: 1.05rem; }
 .award { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.award .trophy { font-size: 1.6rem; }
+.award .trophy { width: 26px; height: 26px; color: var(--gold); }
 
 /* ---- dialogues et notifications ---- */
 .modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: grid; place-items: center; z-index: 90; padding: 16px; }
