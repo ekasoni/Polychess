@@ -1,4 +1,4 @@
-import { h, loading, errorBox, fmtMonth, fmtRating, fmtNum, fmtDateTime, avatar } from '../ui.js';
+import { h, loading, errorBox, fmtMonth, fmtRating, fmtNum, fmtDateTime, avatar, PLATFORM } from '../ui.js';
 import { q, db, rpc } from '../api.js';
 import { wrap } from './_common.js';
 import { countryLabel } from '../countries.js';
