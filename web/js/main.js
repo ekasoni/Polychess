@@ -33,7 +33,14 @@ function adminLayout(node) {
 }
 adminRoutes.forEach((r) => addRoute({ ...r, guard: 'admin', layout: adminLayout }));
 
-const NAV = [['/', 'Accueil'], ['/classements', 'Classements'], ['/tournois', 'Tournois'], ['/joueurs', 'Joueurs'], ['/actualites', 'Actualités'], ['/galeries', 'Galeries'], ['/club', 'Le club']];
+const NAV = [
+  { path: '/', label: 'Accueil' },
+  { href: 'https://lichess.org/', label: 'Jouer', external: true },
+  { path: '/tournois', label: 'Compétition' },
+  { href: 'https://lichess.org/learn', label: 'Apprendre', external: true },
+  { path: '/club', label: 'Communauté' },
+  { path: '/mon-espace', label: 'Profil', profile: true },
+];
 const navEl = document.getElementById('nav');
 const toggle = document.querySelector('.nav-toggle');
 
@@ -46,8 +53,17 @@ function renderNav() {
   const { path } = currentRoute();
   const active = (p) => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`));
   navEl.replaceChildren(...[
-    ...NAV.map(([p, label]) => h('a', { href: `#${p}`, 'aria-current': active(p) ? 'page' : null }, label)),
-    ...(state.user && state.player ? [h('a', { href: '#/mon-espace/comptes', 'aria-current': path === '/mon-espace/comptes' ? 'page' : null }, 'Comptes Chess.com / Lichess')] : []),
+    ...NAV.map((item) => {
+      const route = item.profile ? (state.user ? '/mon-espace' : '/connexion') : item.path;
+      return h('a', {
+        href: item.external ? item.href : '#' + route,
+        target: item.external ? '_blank' : null,
+        rel: item.external ? 'noopener noreferrer' : null,
+        'aria-label': item.external ? item.label + ' — Lichess, s’ouvre dans un nouvel onglet' : item.label,
+        'aria-current': item.external ? null : active(route) ? 'page' : null,
+      }, item.label, item.external ? h('span', { class: 'nav-external', 'aria-hidden': 'true' }, '↗') : null);
+    }),
+
     ...(state.admin ? [h('a', { href: '#/admin', 'aria-current': path.startsWith('/admin') ? 'page' : null }, 'Admin')] : []),
     state.user
       ? h('a', { class: 'btn sm', href: state.player ? '#/mon-espace/comptes' : '#/mon-espace' }, state.player ? 'Mes comptes' : (state.unread ? `Mon espace (${state.unread})` : 'Mon espace'))
