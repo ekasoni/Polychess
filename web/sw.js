@@ -1,32 +1,51 @@
 // Cache limité aux ressources statiques ; les données Supabase restent toujours en réseau.
-const CACHE = 'polychess-v8';
+const CACHE = 'polychess-v9';
 const SHELL = ['./', 'index.html', 'css/app.css', 'css/player.css', 'css/admin.css', 'css/polish.css', 'js/intro.js', 'assets/logo-polychess.png?v=2', 'assets/logo-polychess-intro.png', 'assets/hero-background.jpg', 'assets/favicon.png',
   'assets/club-carousel/slide-1.webp', 'assets/club-carousel/slide-2.webp', 'assets/club-carousel/slide-3.webp',
   'assets/club-carousel/slide-4.webp', 'assets/club-carousel/slide-5.webp', 'assets/club-carousel/slide-6.webp'];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+function cacheSuccessfulResponse(event, request, response) {
+  const cacheControl = response.headers.get('Cache-Control') || '';
+  if (response.status !== 200 || /\b(?:no-store|private)\b/i.test(cacheControl)) return response;
+  event.waitUntil(caches.open(CACHE)
+    .then((cache) => cache.put(request, response.clone()))
+    .catch(() => {}));
+  return response;
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('polychess-') && k !== CACHE).map((k) => caches.delete(k))))
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((key) => key.startsWith('polychess-') && key !== CACHE).map((key) => caches.delete(key))))
     .then(() => self.clients.claim()));
 });
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin) return;
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
-  const isCode = /\.(js|css|html)$/.test(url.pathname) || url.pathname.endsWith('/');
-  if (isCode) {
-    e.respondWith(fetch(req).then((r) => {
-      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-      return r;
-    }).catch(() => caches.match(req).then((m) => m || caches.match('index.html'))));
-  } else {
-    e.respondWith(caches.match(req).then((m) => m || fetch(req).then((r) => {
-      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-      return r;
-    })));
+
+  const isCode = /\.(js|css|html)$/.test(url.pathname);
+  if (isCode || request.mode === 'navigate') {
+    event.respondWith(fetch(request)
+      .then((response) => cacheSuccessfulResponse(event, request, response))
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          return (await caches.match(new URL('index.html', self.registration.scope))) || Response.error();
+        }
+        return Response.error();
+      }));
+    return;
   }
+
+  event.respondWith(caches.match(request).then((cached) => {
+    if (cached) return cached;
+    return fetch(request).then((response) => cacheSuccessfulResponse(event, request, response));
+  }));
 });
