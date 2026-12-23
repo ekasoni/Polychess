@@ -44,6 +44,7 @@ function svgSpark(values, category) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'rating-chart');
   svg.setAttribute('viewBox', `0 0 ${width} 90`);
+  svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Elo ${CATEGORY[category]} : de ${fmtRating(shown[0])} à ${fmtRating(shown[shown.length - 1])}, entre ${fmtRating(min)} et ${fmtRating(max)} sur ${shown.length} relevés récents.`);
 
