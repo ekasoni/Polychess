@@ -3,6 +3,23 @@ import { q, db, rpc } from '../api.js';
 import { wrap, pageHead } from './_common.js';
 import { countryLabel } from '../countries.js';
 
+function trophyIcon() {
+  return h('svg', {
+    class: 'trophy',
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.7',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  },
+  h('path', { d: 'M8 3h8v4a4 4 0 0 1-8 0V3Z' }),
+  h('path', { d: 'M8 5H5v2a4 4 0 0 0 4 4M16 5h3v2a4 4 0 0 1-4 4' }),
+  h('path', { d: 'M12 11v6M8 21h8M9 17h6' }));
+}
+
 const PLATFORM_ICON = {
   chesscom: 'assets/community/chessdotcom.svg',
   lichess: 'assets/community/lichess.svg',
@@ -116,6 +133,6 @@ export default async ({ params }) => {
         title: `${PLATFORM[account.platform]} : ${account.username}`,
         'aria-label': `${PLATFORM[account.platform]} : ${account.username}`,
       }, h('img', { src: PLATFORM_ICON[account.platform], alt: '', 'aria-hidden': 'true' }), h('span', account.username)))) : null,
-    awards.length ? [h('h2', 'Récompenses'), h('div', null, awards.map((a) => h('div', { class: 'award' }, h('span', { class: 'trophy', 'aria-hidden': 'true' }, '🏆'), h('div', null, h('strong', AWARD[a.award] ?? a.award), h('div', { class: 'small', style: { color: 'var(--dim)' } }, a.month)), h('span', a.value != null ? fmtNum(a.value, 1) : ''))))] : null,
+    awards.length ? [h('h2', 'Récompenses'), h('div', null, awards.map((a) => h('div', { class: 'award' }, trophyIcon(), h('div', null, h('strong', AWARD[a.award] ?? a.award), h('div', { class: 'small', style: { color: 'var(--dim)' } }, a.month)), h('span', a.value != null ? fmtNum(a.value, 1) : ''))))] : null,
     tournaments.length ? [h('h2', 'Tournois'), h('ul', null, tournaments.map((t) => h('li', link(`/tournois/${t.slug}`, t.name), ' — ', fmtDate(t.starts_at))))] : null);
 };
