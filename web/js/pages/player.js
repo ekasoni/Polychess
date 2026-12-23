@@ -14,7 +14,7 @@ function shortDate(value) {
 
 function platformMetric(accountRating) {
   const rating = fmtRating(accountRating.rating);
-  const label = ${PLATFORM[accountRating.platform]} : ${rating}${accountRating.provisional ? ' (provisoire)' : ''}$;
+  const label = PLATFORM[accountRating.platform] + ' : ' + rating + (accountRating.provisional ? ' (provisoire)' : '');
   return h('span', { class: 'rating-source', role: 'img', title: label, 'aria-label': label },
     h('img', { src: PLATFORM_ICON[accountRating.platform], alt: '', 'aria-hidden': 'true' }),
     h('strong', rating),
@@ -84,13 +84,13 @@ export default async ({ params }) => {
     const hist = history.map((s) => Number(s.ref_rating)).filter(Number.isFinite);
     const ref = hist.length ? hist[hist.length - 1] : Math.round(rs.reduce((a, r) => a + r.rating, 0) / rs.length);
     const delta = hist.length > 1 ? hist[hist.length - 1] - hist[0] : null;
-    const deltaLabel = ${delta > 0 ? '+' : delta < 0 ? '−' : ''}${fmtNum(Math.abs(delta))} Elo`;
+    const deltaLabel = (delta > 0 ? '+' : delta < 0 ? '−' : '') + fmtNum(Math.abs(delta)) + ' Elo';
     const min = hist.length ? Math.min(...hist) : null;
     const max = hist.length ? Math.max(...hist) : null;
     return h('article', { class: 'rating-box' },
       h('div', { class: 'rating-box-top' },
         h('span', { class: 'k' }, CATEGORY[c]),
-        delta == null ? null : h('span', { class: `rating-trend ${delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : ''}$`, 'aria-label': `Écart sur les relevés affichés : ${deltaLabel}$` }, deltaLabel)),
+        delta == null ? null : h('span', { class: 'rating-trend ' + (delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : ''), 'aria-label': 'Écart sur les relevés affichés : ' + deltaLabel }, deltaLabel)),
       h('div', { class: 'rating-box-current' },
         h('span', { class: 'rating-box-label' }, 'Elo PolyChess'),
         h('strong', { class: 'v' }, fmtRating(ref))),
@@ -98,8 +98,8 @@ export default async ({ params }) => {
       h('div', { class: 'rating-history' },
         svgSpark(hist, c),
         hist.length > 1 ? h('div', { class: 'rating-history-caption' },
-          h('span', `Relevés · ${shortDate(history[0].captured_at)}$ – ${shortDate(history[history.length - 1].captured_at)}$`),
-          h('span', `Min ${fmtRating(min)}$ · max ${fmtRating(max)}$`)) : null));
+          h('span', 'Relevés · ' + shortDate(history[0].captured_at) + ' – ' + shortDate(history[history.length - 1].captured_at)),
+          h('span', 'Min ' + fmtRating(min) + ' · max ' + fmtRating(max))) : null));
   }).filter(Boolean);
 
   return wrap(
