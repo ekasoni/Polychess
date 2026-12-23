@@ -668,3 +668,13 @@ input:focus, select:focus, textarea:focus { outline-color: var(--gold); border-c
 .about-history .prose p:last-child { margin-bottom: 0; color: var(--bone); font-weight: 500; }
 .about-history-image { align-self: center; width: 100%; max-height: 420px; border: 1px solid var(--line); border-radius: 8px; object-fit: cover; opacity: .82; }
 @media (max-width: 720px) { .about-history { grid-template-columns: 1fr; } .about-history-image { grid-row: 1; max-height: 240px; } }
+
+
+/* Une introduction plus courte garde l’identité visuelle sans retarder l’accès au site. */
+.cinematic-intro-logo { animation-duration: 1.55s; animation-delay: .35s; }
+.cinematic-intro-name { animation-duration: .55s; animation-delay: 1.75s; }
+.cinematic-intro-tagline { animation-duration: .6s; animation-delay: 2.45s; }
+.cinematic-intro-light { animation-duration: .9s; animation-delay: 1.75s; }
+.cinematic-intro-particles { animation-duration: 1.4s; animation-delay: .2s; }
+.cinematic-intro-stage::before { animation-duration: .85s; animation-delay: 1.05s; }
+.cinematic-intro-stage::after { animation-duration: 1.5s; animation-delay: .55s; }
