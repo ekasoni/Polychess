@@ -28,5 +28,5 @@
 
   skip.addEventListener('click', finish, { once: true });
   intro.querySelector('.cinematic-intro-logo')?.addEventListener('error', finish, { once: true });
-  window.setTimeout(finish, lowPower ? 1400 : 10000);
+  window.setTimeout(finish, lowPower ? 1400 : 4000);
 })();
