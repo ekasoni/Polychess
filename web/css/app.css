@@ -391,14 +391,14 @@ pre.json { background: var(--slate); padding: 12px; border-radius: var(--radius)
 
 /* ---- refonte institutionnelle du classement PolyChess ---- */
 .rank-page {
-  --rank-ink: #101820;
-  --rank-slate: #18232B;
-  --rank-lime: #D9F36A;
-  --rank-teal: #4DC9B0;
-  --rank-bone: #F3F4EF;
-  --rank-red: #E6787B;
-  --rank-line: rgba(243, 244, 239, .14);
-  --rank-muted: #A9B4B7;
+  --rank-ink: var(--ink);
+  --rank-slate: var(--coal);
+  --rank-lime: var(--gold);
+  --rank-teal: var(--ok);
+  --rank-bone: var(--bone);
+  --rank-red: var(--bad);
+  --rank-line: var(--line);
+  --rank-muted: var(--dim);
   color: var(--rank-bone);
   font-family: Inter, var(--font-body), sans-serif;
 }
