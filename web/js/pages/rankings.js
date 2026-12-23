@@ -22,6 +22,16 @@ const monthStart = (month) => `${month}-01`;
 const optional = async (promise, fallback) => { try { return await promise; } catch { return fallback; } };
 const deltaElo = (value) => value == null || !Number.isFinite(Number(value)) ? '—' : `${Number(value) > 0 ? '+' : Number(value) < 0 ? '−' : ''}${fmtNum(Math.abs(Number(value)))} Elo`;
 const platformRating = (value) => value == null ? 'Indisponible' : fmtRating(value);
+const PLATFORM_ICON = {
+  chesscom: 'assets/community/chessdotcom.svg',
+  lichess: 'assets/community/lichess.svg',
+};
+function platformMark(platform, value) {
+  const label = `${PLATFORM[platform]} : ${platformRating(value)}`;
+  return h('span', { class: 'rank-v2-platform-mark', role: 'img', title: label, 'aria-label': label },
+    h('img', { src: PLATFORM_ICON[platform], alt: '', 'aria-hidden': 'true' }),
+    h('strong', fmtRating(value)));
+}
 
 function freshnessLabel(date) {
   if (!date) return 'Aucune synchronisation connue';
@@ -65,7 +75,9 @@ function renderRankingTable(rows, status) {
             h('span', null,
               h('strong', row.name ?? 'Joueur PolyChess'),
               h('small', `${row.countryLabel || 'Pays non renseigné'}${row.username ? ` · @${row.username}` : ''}`),
-              h('small', { class: 'rank-v2-mobile-sources' }, `Chess.com ${platformRating(row.chesscom_rating)} · Lichess ${platformRating(row.lichess_rating)}`))),
+              h('small', { class: 'rank-v2-mobile-sources', 'aria-label': 'Cotes sur les plateformes' },
+                platformMark('chesscom', row.chesscom_rating),
+                platformMark('lichess', row.lichess_rating)))),
           row.stale ? h('small', { class: 'rank-v2-tag rank-v2-tag--warn' }, 'À actualiser') : row.provisional ? h('small', { class: 'rank-v2-tag' }, 'Provisoire') : null),
         h('td', { class: 'rank-v2-platform', 'data-label': 'Chess.com' }, platformRating(row.chesscom_rating)),
         h('td', { class: 'rank-v2-platform', 'data-label': 'Lichess' }, platformRating(row.lichess_rating)),
