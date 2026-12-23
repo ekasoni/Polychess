@@ -1,47 +1,54 @@
-/* PolyChess — identité Congo : bleu #007FFF, jaune #F7D618, rouge #CE1021.
-   Le bleu porte les actions, le jaune les accents et le rouge les états critiques. */
-
+/* PolyChess — identité institutionnelle et lisible sur mobile. */
 :root {
-  --congo-blue: #007FFF;
-  --congo-yellow: #F7D618;
-  --congo-red: #CE1021;
-  --ink: #0b1726;        /* fond de page */
-  --coal: #10253a;       /* surfaces */
-  --slate: #173149;      /* surfaces relevées, champs */
-  --line: rgba(0, 127, 255, .24);
-  --bone: #f4f7fb;       /* texte */
-  --dim: #a9b8c9;        /* texte secondaire */
-  --gold: var(--congo-yellow); /* alias conservé pour les accents existants */
-  --gold-hi: #ffe76a;
-  --on-gold: #101820;
-  --brand-action: var(--congo-blue);
-  --brand-action-hover: #3293ff;
-  --on-brand-action: #101820;
-  --ok: #6fbf8e;
-  --warn: var(--congo-yellow);
-  --bad: #ff6475;
-  --danger-fill: var(--congo-red);
-  --info: var(--congo-blue);
-  --sq-light: var(--congo-yellow);
-  --sq-dark: #0d3c70;
-  --radius: 4px;
-  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  --navy: #101820;
+  --graphite: #18232B;
+  --lime: #D9F36A;
+  --mint: #4DC9B0;
+  --silver: #A8B0B5;
+  --teal: #2E7068;
+  --congo-blue: var(--teal);
+  --congo-yellow: var(--lime);
+  --congo-red: #E6787B;
+  --ink: var(--navy);
+  --coal: var(--graphite);
+  --slate: #223039;
+  --line: rgba(168, 176, 181, .2);
+  --bone: #F3F4EF;
+  --dim: var(--silver);
+  --gold: var(--lime);
+  --gold-hi: var(--lime);
+  --on-gold: var(--navy);
+  --brand-action: var(--teal);
+  --brand-action-hover: #3B8E81;
+  --on-brand-action: var(--bone);
+  --ok: var(--mint);
+  --warn: var(--lime);
+  --bad: #E6787B;
+  --danger-fill: #B8434D;
+  --info: var(--mint);
+  --sq-light: var(--lime);
+  --sq-dark: var(--teal);
+  --radius: 8px;
+  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --w: 1120px;
   --gutter: clamp(16px, 4vw, 32px);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --ink: #f4f7fb; --coal: #fff; --slate: #e8f0f8; --line: #bfd0e1; --bone: #14263a; --dim: #536b82;
-    --gold: #705900; --gold-hi: #584700; --on-gold: #101820; --ok: #2f7a4f; --warn: #705900; --bad: #b42335; --info: #005eb8;
-    --sq-light: var(--congo-yellow); --sq-dark: var(--congo-blue); color-scheme: light;
+    --ink: #F3F4EF; --coal: #fff; --slate: #E7EAE4; --line: #D1D9D5; --bone: #18232B; --dim: #52615F;
+    --gold: var(--teal); --gold-hi: #245E57; --on-gold: #F3F4EF; --brand-action: var(--teal); --brand-action-hover: #245E57; --on-brand-action: #F3F4EF;
+    --ok: #25816F; --warn: #735D17; --bad: #A83B45; --danger-fill: #A83B45; --info: var(--teal);
+    --sq-light: var(--lime); --sq-dark: var(--teal); color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --ink: #f4f7fb; --coal: #fff; --slate: #e8f0f8; --line: #bfd0e1; --bone: #14263a; --dim: #536b82;
-  --gold: #705900; --gold-hi: #584700; --on-gold: #101820; --ok: #2f7a4f; --warn: #705900; --bad: #b42335; --info: #005eb8;
-  --sq-light: var(--congo-yellow); --sq-dark: var(--congo-blue); color-scheme: light;
+  --ink: #F3F4EF; --coal: #fff; --slate: #E7EAE4; --line: #D1D9D5; --bone: #18232B; --dim: #52615F;
+  --gold: var(--teal); --gold-hi: #245E57; --on-gold: #F3F4EF; --brand-action: var(--teal); --brand-action-hover: #245E57; --on-brand-action: #F3F4EF;
+  --ok: #25816F; --warn: #735D17; --bad: #A83B45; --danger-fill: #A83B45; --info: var(--teal);
+  --sq-light: var(--lime); --sq-dark: var(--teal); color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -324,7 +331,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .team img, .team .ph { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--slate); border-radius: 2px; margin-bottom: 10px; display: grid; place-items: center; font: 800 2.4rem var(--font-display); color: var(--gold); }
 .team h3 { margin: 0; font-size: 1.05rem; }
 .award { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.award .trophy { font-size: 1.6rem; }
+.award .trophy { width: 26px; height: 26px; color: var(--gold); }
 
 /* ---- dialogues et notifications ---- */
 .modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: grid; place-items: center; z-index: 90; padding: 16px; }
@@ -384,14 +391,14 @@ pre.json { background: var(--slate); padding: 12px; border-radius: var(--radius)
 
 /* ---- refonte institutionnelle du classement PolyChess ---- */
 .rank-page {
-  --rank-ink: #101820;
-  --rank-slate: #18232B;
-  --rank-lime: #D9F36A;
-  --rank-teal: #4DC9B0;
-  --rank-bone: #F3F4EF;
-  --rank-red: #E6787B;
-  --rank-line: rgba(243, 244, 239, .14);
-  --rank-muted: #A9B4B7;
+  --rank-ink: var(--ink);
+  --rank-slate: var(--coal);
+  --rank-lime: var(--gold);
+  --rank-teal: var(--ok);
+  --rank-bone: var(--bone);
+  --rank-red: var(--bad);
+  --rank-line: var(--line);
+  --rank-muted: var(--dim);
   color: var(--rank-bone);
   font-family: Inter, var(--font-body), sans-serif;
 }
