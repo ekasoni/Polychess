@@ -9,10 +9,11 @@ export default async ({ params }) => {
   const rows = await q(db.from('tournament_overview').select('*').eq('slug', params.slug).limit(1));
   const t = rows[0];
   if (!t) return wrap(h('h1', 'Tournoi introuvable'), h('a', { class: 'btn', href: '#/tournois' }, 'Voir les tournois'));
-  const [regs, standings, games] = await Promise.all([
+  const [regs, standings, games, pairings] = await Promise.all([
     q(db.from('registrations').select('id,player_id,polyfun_status,rating_at_registration,username,created_at').eq('tournament_id', t.id).in('polyfun_status', ['registered', 'waitlist']).order('created_at')),
-    q(db.from('tournament_standings').select('rank,username,player_id,score,wins,draws,losses,performance,source').eq('tournament_id', t.id).order('rank')),
+    q(db.from('tournament_standings').select('rank,username,player_id,score,wins,draws,losses,performance,source,buchholz,played_games').eq('tournament_id', t.id).order('rank')),
     q(db.from('tournament_games').select('id,round,white_username,black_username,result,status,played_at').eq('tournament_id', t.id).order('played_at').limit(300)),
+    q(db.from('tournament_pairings').select('round,board,white_name,black_name,result,status,phase').eq('tournament_id', t.id).order('round').order('board')),
   ]);
   const ids = [...new Set([...regs, ...standings].map((r) => r.player_id).filter(Boolean))];
   const players = ids.length ? await q(db.from('players').select('id,display_name,photo').in('id', ids)) : [];
@@ -54,7 +55,12 @@ export default async ({ params }) => {
   const registrations = () => dataTable({ rows: regs, empty: 'Personne n\'est encore inscrit.', columns: [
     { label: 'Joueur', render: name }, { label: 'Pseudo', render: (r) => r.username ?? '—' }, { label: 'Elo à l\'inscription', num: true, render: (r) => fmtRating(r.rating_at_registration) }, { label: 'Statut', render: (r) => badge(REG_STATUS, r.polyfun_status) }] });
   const standingsTab = () => dataTable({ rows: standings, empty: 'Le classement sera publié à la fin du tournoi.', columns: [
-    { label: '#', num: true, render: (r) => r.rank }, { label: 'Joueur', render: name }, { label: 'Points', num: true, render: (r) => r.score }, { label: 'V', num: true, render: (r) => r.wins ?? '—' }, { label: 'N', num: true, render: (r) => r.draws ?? '—' }, { label: 'D', num: true, render: (r) => r.losses ?? '—' }, { label: 'Perf.', num: true, render: (r) => fmtRating(r.performance) }] });
+    { label: '#', num: true, render: (r) => r.rank }, { label: 'Joueur', render: name }, { label: 'Points', num: true, render: (r) => r.score }, { label: 'V', num: true, render: (r) => r.wins ?? '—' }, { label: 'N', num: true, render: (r) => r.draws ?? '—' }, { label: 'D', num: true, render: (r) => r.losses ?? '—' }, ...(t.format === 'swiss' && t.venue === 'in_person' ? [{ label: 'Buchholz', num: true, render: (r) => r.buchholz ?? 0 }] : []), { label: 'Perf.', num: true, render: (r) => fmtRating(r.performance) }] });
+  const pairingsTab = () => dataTable({ rows: pairings, empty: 'Les appariements seront publiés après la génération des rondes.', columns: [
+    { label: 'Ronde', num: true, render: (r) => r.round }, { label: 'Table', num: true, render: (r) => r.board },
+    { label: 'Blancs', render: (r) => r.white_name }, { label: 'Résultat', render: (r) => r.status === 'bye' ? 'Exempt · 1 point' : r.result === '*' ? 'À jouer' : r.result },
+    { label: 'Noirs', render: (r) => r.black_name },
+  ] });
   const gamesTab = () => dataTable({ rows: games, empty: 'Aucune partie enregistrée.', columns: [
     { label: 'Ronde', num: true, render: (r) => r.round ?? '—' }, { label: 'Blancs', render: (r) => r.white_username }, { label: 'Résultat', render: (r) => RESULT[r.result] ?? r.result ?? '—' }, { label: 'Noirs', render: (r) => r.black_username }, { label: 'Statut', render: (r) => badge(GAME_STATUS, r.status) }] });
 
@@ -64,5 +70,5 @@ export default async ({ params }) => {
     h('h1', t.name), info,
     t.description ? h('div', { class: 'prose' }, h('p', t.description)) : null,
     (t.rules || t.rewards) ? h('div', { class: 'grid cols-2' }, t.rules ? h('div', { class: 'panel' }, h('h3', 'Règlement'), h('div', { class: 'prose' }, h('p', t.rules))) : null, t.rewards ? h('div', { class: 'panel' }, h('h3', 'Récompenses'), h('div', { class: 'prose' }, h('p', t.rewards))) : null) : null,
-    h('div', { style: { marginTop: '24px' } }, tabs([{ label: `Inscrits (${regs.length})`, render: registrations }, { label: 'Classement', render: standingsTab }, { label: `Parties (${games.length})`, render: gamesTab }], { initial: standings.length ? 1 : 0 })));
+    h('div', { style: { marginTop: '24px' } }, tabs([{ label: `Inscrits (${regs.length})`, render: registrations }, ...(pairings.length ? [{ label: `Appariements (${pairings.length})`, render: pairingsTab }] : []), { label: 'Classement', render: standingsTab }, { label: `Parties (${games.length})`, render: gamesTab }], { initial: standings.length ? 1 : 0 })));
 };
