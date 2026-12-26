@@ -24,6 +24,10 @@ export function tournamentValues(form) {
   const v = readForm(form);
   if (v.venue === 'in_person') { v.platform = null; v.rated_internally = false; if (!v.category) v.category = null; } else if (!v.platform) throw new Error('Choisissez la plateforme d\'un tournoi en ligne.');
   if (v.venue === 'online' && !['bullet', 'blitz', 'rapid'].includes(v.category)) throw new Error('Un tournoi en ligne est en Bullet, Blitz ou Rapide.');
+  if (v.venue === 'online' && !['arena', 'swiss'].includes(v.format)) throw new Error('En ligne, seuls les formats Arena et Suisse sont actuellement pris en charge.');
+  if (v.venue === 'in_person' && !['swiss', 'round_robin', 'knockout', 'double_elimination', 'other'].includes(v.format)) throw new Error('Choisissez un format adapté à un tournoi en présentiel.');
+  if (v.format === 'swiss' && (!Number.isInteger(Number(v.rounds)) || Number(v.rounds) < 1)) throw new Error('Le système suisse nécessite au moins une ronde.');
+  if (v.format !== 'swiss') v.rounds = null;
   if (v.venue === 'in_person' && v.category === 'classical') v.category = 'classical';
   return v;
 }
