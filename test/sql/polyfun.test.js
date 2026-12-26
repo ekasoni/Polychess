@@ -48,3 +48,34 @@ test('PolyFun : crédit officiel idempotent et participation minimale', async ()
   assert.equal(second.rows[0].result.skipped, true);
   assert.equal((await db.query(`select count(*)::int n from polyfun_transactions where tournament_id=$1`, [tid])).rows[0].n, 2);
 });
+
+
+test('PolyFun : un tournoi local crédite tous les joueurs ayant disputé une partie', async () => {
+  const db = await setup();
+  const winner = await addPlayer(db, 'Vainqueur local');
+  const loser = await addPlayer(db, 'Finaliste local');
+  const absent = await addPlayer(db, 'Absent local');
+  const { rows: [t] } = await db.query(`
+    insert into tournaments (name,venue,format,starts_at,duration_minutes,rated_internally,rounds)
+    values ('Championnat du club', 'in_person', 'swiss', now() - interval '2 hours', 120, false, 4)
+    returning id
+  `);
+  await as(db, ADMIN, `select tournament_transition($1,'published')`, [t.id]);
+  await as(db, ADMIN, `select tournament_transition($1,'registration_open')`, [t.id]);
+  await as(db, ADMIN, `select tournament_transition($1,'registration_closed')`, [t.id]);
+  await as(db, ADMIN, `select tournament_transition($1,'in_progress')`, [t.id]);
+  await db.query(`insert into tournament_pairings
+    (tournament_id,round,board,white_player_id,black_player_id,white_name,black_name,result,status)
+    values ($1,1,1,$2,$3,'Vainqueur local','Finaliste local','1-0','confirmed')`, [t.id, winner, loser]);
+  await db.query(`insert into tournament_standings
+    (tournament_id,username,player_id,rank,score,wins,draws,losses,source,played_games)
+    values ($1,'Vainqueur local',$2,1,1,1,0,0,'calculé',1),
+           ($1,'Finaliste local',$3,2,0,0,0,1,'calculé',1),
+           ($1,'Absent local',$4,3,0,0,0,0,'calculé',0)`, [t.id, winner, loser, absent]);
+  await as(db, ADMIN, `select tournament_transition($1,'awaiting_results')`, [t.id]);
+  await as(db, ADMIN, `select finalize_tournament($1,'Résultats du championnat vérifiés')`, [t.id]);
+  const rows = (await db.query(`select player_id,points,source_url from polyfun_results where tournament_id=$1 order by final_rank`, [t.id])).rows;
+  assert.deepEqual(rows.map((r) => [r.player_id, Number(r.points)]), [[winner, 100], [loser, 10]]);
+  assert.ok(rows.every((r) => r.source_url.includes('/#/tournois/')));
+  assert.equal((await db.query(`select polyfun_locked_at is not null locked from tournaments where id=$1`, [t.id])).rows[0].locked, true);
+});
