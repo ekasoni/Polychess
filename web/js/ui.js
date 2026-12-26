@@ -47,7 +47,7 @@ export const toInputDateTime = (d) => { if (!d) return ''; const x = toDate(d); 
 // ------------------------------------------------------------------ libellés (valeurs de la base -> français)
 export const CATEGORY = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapide', classical: 'Cadence longue' };
 export const PLATFORM = { chesscom: 'Chess.com', lichess: 'Lichess' };
-export const FORMAT = { arena: 'Arène', swiss: 'Système suisse', round_robin: 'Toutes rondes', knockout: 'Élimination directe', double_elimination: 'Double élimination', other: 'Autre' };
+export const FORMAT = { arena: 'Arène', swiss: 'Système suisse', round_robin: 'Toutes rondes', knockout: 'Élimination directe', other: 'Autre' };
 export const VENUE = { online: 'En ligne', in_person: 'Présentiel' };
 export const SCOPE = { interne: 'Club', externe: 'Extérieur' };
 export const MEMBER_CATEGORY = ['Expert', 'Compétiteur', 'Loisir'];
