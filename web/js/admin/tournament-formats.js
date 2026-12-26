@@ -10,18 +10,15 @@ const RESULT_OPTIONS = [
 ];
 const finished = (p) => p.status === 'confirmed' || p.status === 'bye';
 
-export async function tournamentFormatsTab({ tournament, registrations, players, reload }) {
+export function tournamentFormatsTab({ tournament, registrations, players, initialPairings = [] }) {
   const root = h('div', { class: 'stack' });
   const byId = Object.fromEntries(players.map((p) => [p.id, p]));
   const entrants = registrations.filter((r) => r.polyfun_status === 'registered').map((r) => ({
     id: r.player_id, name: byId[r.player_id]?.display_name ?? r.username ?? 'Joueur',
     rating: r.rating_at_registration ?? 0,
   }));
-  let pairings = [];
+  let pairings = [...initialPairings];
   const supported = ['swiss', 'round_robin', 'knockout'].includes(tournament.format);
-  const reloadPairings = async () => {
-    pairings = await q(db.from('tournament_pairings').select('*').eq('tournament_id', tournament.id).order('round').order('board'));
-  };
   const syncStandings = async () => {
     const rows = calculateStandings(entrants, pairings);
     await q(db.from('tournament_standings').delete().eq('tournament_id', tournament.id).eq('source', 'moteur'));
@@ -40,7 +37,7 @@ export async function tournamentFormatsTab({ tournament, registrations, players,
         if (!value || value === '*') return toast('Choisissez un résultat définitif.', 'bad');
         const saved = await busy(null, async () => {
           await q(db.from('tournament_pairings').update({ result: value, status: 'confirmed', updated_at: new Date().toISOString() }).eq('id', game.id));
-          await reloadPairings();
+          pairings = pairings.map((p) => p.id === game.id ? { ...p, result: value, status: 'confirmed' } : p);
           await syncStandings();
           return true;
         }, { success: 'Résultat enregistré et classement recalculé.' });
@@ -58,8 +55,8 @@ export async function tournamentFormatsTab({ tournament, registrations, players,
     try { next = generateRound(tournament.format, entrants, pairings, round); }
     catch (error) { return toast(error.message, 'bad'); }
     const saved = await busy(button, async () => {
-      await q(db.from('tournament_pairings').insert(next.map((p) => ({ ...p, tournament_id: tournament.id }))));
-      await reloadPairings();
+      const inserted = await q(db.from('tournament_pairings').insert(next.map((p) => ({ ...p, tournament_id: tournament.id }))).select('*'));
+      pairings.push(...inserted);
       await syncStandings();
       return true;
     }, { success: `Ronde ${round} générée.` });
@@ -91,7 +88,6 @@ export async function tournamentFormatsTab({ tournament, registrations, players,
       h('p', { class: 'small' }, 'Le classement du moteur est recalculé après chaque résultat. Victoire : 1 point · Nulle : ½ point · Défaite : 0 point. Le départage suisse utilise le Buchholz, puis les victoires et le classement Elo initial.'),
     );
   };
-  try { await reloadPairings(); draw(); }
-  catch (error) { root.replaceChildren(h('div', { class: 'panel' }, h('p', 'Impossible de charger les appariements.'), h('p', { class: 'small' }, error.message))); }
+  draw();
   return root;
 }
