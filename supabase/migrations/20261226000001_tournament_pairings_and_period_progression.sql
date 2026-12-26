@@ -124,7 +124,7 @@ begin
    where tournament_id = p_tournament and source = 'appariements';
 
   insert into public.tournament_standings
-    (tournament_id, username, player_id, rank, score, wins, draws, losses, source, buchholz, sonneborn_berger)
+    (tournament_id, username, player_id, rank, score, wins, draws, losses, performance, source, buchholz, sonneborn_berger)
   with game_scores as (
     select p.white_entry_id as entry_id, p.black_entry_id as opponent_id,
            case p.result when '1-0' then 1.0 when '0-1' then 0.0 when '1/2-1/2' then 0.5 else 0.0 end as points,
