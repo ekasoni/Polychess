@@ -33,7 +33,7 @@ test('Round Robin : chaque paire ne se rencontre qu’une fois', () => {
 test('Élimination directe : byes puis progression par vainqueurs', () => {
   const p = players(6);
   const first = generateKnockoutRound(p, [], 1);
-  assert.equal(first.length, 3);
+  assert.equal(first.length, 4);
   assert.equal(first.filter((x) => x.status === 'bye').length, 2);
   const completed = first.map((g) => g.status === 'bye' ? g : { ...g, status: 'confirmed', result: '1-0' });
   const second = generateKnockoutRound(p, completed, 2);
