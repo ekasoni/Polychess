@@ -24,7 +24,7 @@ export function tournamentFormatsTab({ tournament, registrations, players, initi
     await q(db.from('tournament_standings').delete().eq('tournament_id', tournament.id).eq('source', 'moteur'));
     if (rows.length) await q(db.from('tournament_standings').insert(rows.map((r) => ({
       tournament_id: tournament.id, player_id: r.player_id, username: r.username, rank: r.rank,
-      score: r.score, wins: r.wins, draws: r.draws, losses: r.losses, source: 'moteur',
+      score: r.score, wins: r.wins, draws: r.draws, losses: r.losses, buchholz: r.buchholz, played_games: r.played_games, source: 'moteur',
     }))));
   };
   const editResult = (game) => {
