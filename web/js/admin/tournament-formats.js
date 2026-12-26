@@ -24,7 +24,7 @@ export function tournamentFormatsTab({ tournament, registrations, players, initi
     await q(db.from('tournament_standings').delete().eq('tournament_id', tournament.id).eq('source', 'moteur'));
     if (rows.length) await q(db.from('tournament_standings').insert(rows.map((r) => ({
       tournament_id: tournament.id, player_id: r.player_id, username: r.username, rank: r.rank,
-      score: r.score, wins: r.wins, draws: r.draws, losses: r.losses, buchholz: r.buchholz, played_games: r.played_games, source: 'moteur',
+      score: r.score, wins: r.wins, draws: r.draws, losses: r.losses, buchholz: r.buchholz, played_games: r.played_games, source: 'calculé',
     }))));
   };
   const editResult = (game) => {
@@ -35,6 +35,7 @@ export function tournamentFormatsTab({ tournament, registrations, players, initi
       { label: 'Enregistrer', onClick: async (close) => {
         const value = readForm(form).result;
         if (!value || value === '*') return toast('Choisissez un résultat définitif.', 'bad');
+        if (tournament.format === 'knockout' && value === '1/2-1/2') return toast('En élimination directe, une partie doit être départagée avant de valider le résultat.', 'bad');
         const saved = await busy(null, async () => {
           await q(db.from('tournament_pairings').update({ result: value, status: 'confirmed', updated_at: new Date().toISOString() }).eq('id', game.id));
           pairings = pairings.map((p) => p.id === game.id ? { ...p, result: value, status: 'confirmed' } : p);
@@ -70,7 +71,8 @@ export function tournamentFormatsTab({ tournament, registrations, players, initi
     root.replaceChildren(
       h('div', { class: 'panel stack' },
         h('div', { class: 'page-head' }, h('div', null, h('h3', 'Gestion des rondes'), h('p', { class: 'small' }, `${entrants.length} joueur(s) · ${rounds.length} ronde(s) · ${completedCount}/${pairings.length} résultat(s)`)),
-          supported && !['completed', 'cancelled'].includes(tournament.status) ? h('button', { class: 'btn', type: 'button', disabled: remaining > 0, onclick: (e) => generate(e.currentTarget) }, currentRound ? 'Générer la ronde suivante' : 'Générer la première ronde') : null),
+          supported && tournament.status === 'in_progress' ? h('button', { class: 'btn', type: 'button', disabled: remaining > 0, onclick: (e) => generate(e.currentTarget) }, currentRound ? 'Générer la ronde suivante' : 'Générer la première ronde') : null),
+        tournament.status !== 'in_progress' && supported ? h('p', { class: 'small' }, 'Démarrez le tournoi dans l’onglet Détails pour activer la génération des rondes.') : null,
         !supported ? h('p', { class: 'small' }, tournament.format === 'arena'
           ? 'Les arènes sont gérées par Lichess ou Chess.com. Les appariements locaux ne s’appliquent pas à ce format.'
           : 'Ce format ne dispose pas encore d’un moteur local de génération.') : null,
