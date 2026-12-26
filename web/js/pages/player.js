@@ -84,17 +84,24 @@ function svgSpark(values, category) {
 
 export default async ({ params }) => {
   const id = params.id;
-  const [rows, accounts, snaps, awards, regs] = await Promise.all([
+  const [rows, accounts, snaps, awards, regs, tournamentResults] = await Promise.all([
     q(db.from('players').select('id,display_name,country,photo,bio,category,joined_at,is_demo,status').eq('id', id).limit(1)),
     q(db.from('external_accounts').select('id,platform,username,status,verified_at').eq('player_id', id).eq('status', 'verified')),
     q(db.from('rating_snapshots').select('category,ref_rating,captured_at').eq('player_id', id).order('captured_at', { ascending: false }).limit(120)),
     q(db.from('monthly_awards').select('month,award,category,value').eq('player_id', id).order('month', { ascending: false }).limit(20)),
-    q(db.from('registrations').select('tournament_id,polyfun_status').eq('player_id', id).eq('polyfun_status', 'registered')),
+    q(db.from('registrations').select('tournament_id,polyfun_status').eq('player_id', id)),
+    q(db.from('tournament_standings').select('tournament_id,rank,score,source').eq('player_id', id)),
   ]);
   const p = rows[0];
   if (!p) return wrap(h('h1', 'Joueur introuvable'), h('p', 'Ce profil n\'existe pas ou n\'est pas public.'), h('a', { class: 'btn', href: '#/joueurs' }, 'Voir tous les joueurs'));
   const ratings = accounts.length ? await q(db.from('latest_external_ratings').select('platform,category,rating,games,provisional,best_rating').in('account_id', accounts.map((a) => a.id))) : [];
-  const tournaments = regs.length ? await q(db.from('tournaments').select('id,name,slug,starts_at,status').in('id', regs.map((r) => r.tournament_id)).order('starts_at', { ascending: false })) : [];
+  const tournamentIds = [...new Set([...regs, ...tournamentResults].map((row) => row.tournament_id))];
+  const tournaments = tournamentIds.length ? await q(db.from('tournaments').select('id,name,slug,starts_at,status').in('id', tournamentIds).order('starts_at', { ascending: false })) : [];
+  const resultByTournament = new Map();
+  for (const row of tournamentResults) {
+    const existing = resultByTournament.get(row.tournament_id);
+    if (!existing || row.source === 'appariements' || row.source === 'manuel') resultByTournament.set(row.tournament_id, row);
+  }
 
   const cats = ['bullet', 'blitz', 'rapid'].map((c) => {
     const rs = ratings.filter((r) => r.category === c); if (!rs.length) return null;
@@ -134,5 +141,8 @@ export default async ({ params }) => {
         'aria-label': `${PLATFORM[account.platform]} : ${account.username}`,
       }, h('img', { src: PLATFORM_ICON[account.platform], alt: '', 'aria-hidden': 'true' }), h('span', account.username)))) : null,
     awards.length ? [h('h2', 'Récompenses'), h('div', null, awards.map((a) => h('div', { class: 'award' }, trophyIcon(), h('div', null, h('strong', AWARD[a.award] ?? a.award), h('div', { class: 'small', style: { color: 'var(--dim)' } }, a.month)), h('span', a.value != null ? fmtNum(a.value, 1) : ''))))] : null,
-    tournaments.length ? [h('h2', 'Tournois'), h('ul', null, tournaments.map((t) => h('li', link(`/tournois/${t.slug}`, t.name), ' — ', fmtDate(t.starts_at))))] : null);
+    tournaments.length ? [h('h2', 'Tournois'), h('ul', null, tournaments.map((t) => {
+      const result = resultByTournament.get(t.id);
+      return h('li', { class: 'player-tournament-history-item' }, link(`/tournois/${t.slug}`, t.name), ' — ', fmtDate(t.starts_at), result ? h('span', { class: 'player-tournament-result' }, 'Rang ' + (result.rank ?? '—') + ' · ' + fmtNum(result.score, 1) + ' pt') : h('span', { class: 'player-tournament-result is-pending' }, 'Participation'));
+    }))] : null);
 };

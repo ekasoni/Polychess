@@ -89,7 +89,9 @@ function clubCarousel() {
 }
 
 export default async () => {
-  const [site, topResult, tournaments, news, sponsors, counts] = await Promise.all([
+  const periodEnd = new Date();
+  const periodStart = new Date(periodEnd.getTime() - 30 * 864e5);
+  const [site, topResult, tournaments, news, sponsors, counts, recentProgression] = await Promise.all([
     siteSettings().catch(() => ({})),
     rankingRows({ p_limit: 8 }).catch(() => []),
     q(db.from('tournament_overview').select('*').in('status', ['published', 'registration_open', 'registration_closed', 'in_progress', 'awaiting_results']).order('starts_at').limit(4)).catch(() => []),
@@ -100,10 +102,23 @@ export default async () => {
       db.from('tournaments').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
       db.from('external_accounts').select('id', { count: 'exact', head: true }).eq('status', 'verified'),
     ]).then(([a, b, c]) => [a.count, b.count, c.count]).catch(() => [null, null, null]),
+    rpc('ranking_period_progression', { p_category: 'all', p_start: periodStart.toISOString(), p_end: periodEnd.toISOString() }).catch(() => []),
   ]);
   const rankedTop = Array.isArray(topResult) ? topResult : [];
   const top = rankedTop.length ? rankedTop : await q(db.from('players').select('id,display_name,country,photo,is_demo').eq('is_public', true).eq('status', 'active').eq('is_demo', false).order('display_name').limit(8)).then((players) => players.map((p, i) => ({ rank: i + 1, player_id: p.id, name: p.display_name, country: p.country, photo: p.photo, rating: null, games: null, provisional: false, stale: false }))).catch(() => []);
   const stats = [[counts[0], 'joueurs'], [counts[2], 'comptes associés'], [counts[1], 'tournois terminés']].filter(([n]) => n != null);
+  const progressRows = (Array.isArray(recentProgression) ? recentProgression : [])
+    .filter((row) => Number.isFinite(Number(row.gain))).sort((a, b) => Number(b.gain) - Number(a.gain)).slice(0, 4);
+  const progression = (() => {
+    if (!progressRows.length) return section('Progression récente', emptyState('Historique en préparation', 'La courbe apparaîtra quand les relevés Elo couvrent une période de 30 jours.'), h('a', { href: '#/classements' }, 'Voir les classements'));
+    const max = Math.max(...progressRows.map((row) => Math.abs(Number(row.gain))), 1);
+    return section('Progression récente', h('div', { class: 'home-progression-chart', 'aria-label': 'Progression Elo des 30 derniers jours' },
+      progressRows.map((row) => h('a', { class: 'home-progression-row', href: '#/joueurs/' + encodeURIComponent(row.player_id) },
+        h('span', { class: 'home-progression-name' }, row.name || 'Joueur'),
+        h('span', { class: 'home-progression-track', 'aria-hidden': 'true' }, h('span', { class: 'home-progression-fill ' + (Number(row.gain) < 0 ? 'is-down' : ''), style: { width: Math.max(4, Math.abs(Number(row.gain)) / max * 100) + '%' } })),
+        h('strong', { class: Number(row.gain) < 0 ? 'is-down' : 'is-up' }, (Number(row.gain) > 0 ? '+' : Number(row.gain) < 0 ? '−' : '') + fmtNum(Math.abs(Number(row.gain))) + ' Elo')))),
+      h('a', { href: '#/classements' }, 'Explorer les périodes'));
+  })();
   const accountTarget = state.player ? '/mon-espace/comptes' : '/mon-espace';
   const accountLabel = state.player ? 'Gérer mes comptes' : 'Lier Chess.com / Lichess';
 
@@ -134,7 +149,7 @@ export default async () => {
       h('time', { class: 'home-featured-event-date' }, `Terminé le ${featuredEvent.date}`)),
     h('a', { class: 'btn home-featured-event-link', href: featuredEvent.url, target: '_blank', rel: 'noopener noreferrer' }, 'Voir le tournoi sur Tornelo', h('span', { 'aria-hidden': 'true' }, ' ↗'))) : null;
 
-  return h('div', null, hero, featuredEventCard, clubCarousel(),
+  return h('div', null, hero, progression, featuredEventCard, clubCarousel(),
     section('Prochains tournois', tournaments.length ? h('ul', { class: 'fixtures' }, tournaments.map(fixture)) : emptyState('Aucun tournoi annoncé', 'Le prochain rendez-vous sera publié ici.'), h('a', { href: '#/tournois' }, 'Tous les tournois')),
     section('La vie du club en images', h('div', { class: 'home-slideshow' },
       h('p', { class: 'small home-slideshow-intro' }, 'Quelques moments du Tournoi Bingane 2025, entre concentration, compétition et convivialité.'),

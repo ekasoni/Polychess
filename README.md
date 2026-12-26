@@ -5,10 +5,10 @@ Il réunit l'ancien site du club (membres, actualités, galeries, partenaires, �
 
 ## Ce qu'il fait
 
-- **Public** : classements (général, Chess.com, Lichess, club, progression), profils des joueurs avec courbe d'Elo, tournois (inscriptions, classement, parties), actualités, galeries, récompenses du mois, page « Le club ». Installable comme application (PWA).
+- **Public** : classements (général, Chess.com, Lichess, club, progression), filtres Elo de 7 à 365 jours ou période personnalisée, graphiques de progression, profils joueurs avec historique des tournois, tournois (inscriptions, rondes et résultats), actualités, galeries, récompenses du mois, page « Le club ». Installable comme application (PWA).
 - **Joueurs** : compte par e-mail, profil, association Chess.com / Lichess par pseudo avec import public immédiat ; le compte reste provisoire tant que sa propriété n'est pas confirmée, condition requise pour les récompenses. Inscriptions aux tournois et notifications.
-- **Administration** : joueurs, tournois (étapes, inscriptions, parties à corriger, classement manuel, clôture), anomalies, récompenses, synchronisation, contenu du site, paramètres, journal d'audit, sauvegarde JSON.
-- **Automatique** : mise à jour des Elo, collecte des parties de tournois, rappels, calcul des récompenses, annonces Discord — par des tâches en arrière-plan avec nouvelles tentatives et gestion des limites des plateformes.
+- **Administration** : joueurs, tournois (étapes, inscriptions, appariements suisses, toutes rondes et élimination directe, résultats modifiables, départages automatiques, classement manuel et clôture), anomalies, récompenses, synchronisation, contenu du site, paramètres, journal d'audit, sauvegarde JSON.
+- **Automatique** : mise à jour des Elo, progression issue des snapshots disponibles, collecte des parties de tournois en ligne, calcul des points et départages des tournois au club, rappels, calcul des récompenses, annonces Discord — par des tâches en arrière-plan avec nouvelles tentatives et gestion des limites des plateformes.
 
 ## Architecture
 
@@ -20,7 +20,7 @@ Il réunit l'ancien site du club (membres, actualités, galeries, partenaires, �
 | `scripts/import-legacy.mjs` | Convertit une sauvegarde de l'ancien site en SQL à relire puis exécuter. |
 | `test/` | 37 tests SQL/logique (PGlite = vrai PostgreSQL) + test de fumée du navigateur. |
 
-Règles importantes : un tournoi **au club** ne modifie jamais l'Elo du classement ; les cotes publiques peuvent apparaître immédiatement comme provisoires, mais la propriété du compte doit être confirmée pour accéder aux récompenses ; les fonctions internes (`private.*`) ne sont pas appelables depuis le navigateur ; les données personnelles (e-mail, téléphone) ne sont lisibles que par le joueur concerné et les administrateurs.
+Règles importantes : un tournoi **au club** ne modifie jamais l'Elo du classement ; ses points, le Buchholz et le Sonneborn-Berger restent des données de compétition distinctes ; les cotes publiques peuvent apparaître immédiatement comme provisoires, mais la propriété du compte doit être confirmée pour accéder aux récompenses ; les fonctions internes (`private.*`) ne sont pas appelables depuis le navigateur ; les données personnelles (e-mail, téléphone) ne sont lisibles que par le joueur concerné et les administrateurs.
 
 ## Mise en route
 
@@ -58,7 +58,7 @@ Relisez `import-legacy.sql`, exécutez-le **une seule fois** dans l'éditeur SQL
 
 ```
 npm install
-npm test            # 37 tests : schéma, sécurité (RLS), Elo, tournois, file de tâches, fonctions, import
+npm test            # Tests du schéma, de la sécurité (RLS), des appariements, de l'Elo, des tournois, des fonctions et de l'import
 npm run test:e2e    # parcourt 37 écrans dans Chromium avec un faux Supabase (nécessite playwright)
 ```
 
