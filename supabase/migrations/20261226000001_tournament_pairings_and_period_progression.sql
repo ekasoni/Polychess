@@ -62,7 +62,7 @@ begin
     if new.external_id is distinct from old.external_id then new.external_id := old.external_id; end if;
   end if;
   return new;
-end $$;
+end; $$;
 
 alter table public.tournament_standings
   add column if not exists buchholz double precision,
@@ -179,7 +179,7 @@ begin
   select r.tournament_id, r.username, r.player_id, r.position, r.score, r.wins, r.draws,
          r.losses, null, 'appariements', r.buchholz, r.sonneborn_berger
     from ranked r;
-end $$;
+end; $$;
 
 create function public.tournament_set_pairing_entries(p_tournament bigint, p_entries jsonb)
 returns jsonb
@@ -248,7 +248,7 @@ begin
   perform private.audit(private.current_actor(), 'tournament.entries.set', 'tournament', p_tournament::text,
     'Liste de participants saisie', null, jsonb_build_object('participants', v_count));
   return jsonb_build_object('participants', v_count);
-end $$;
+end; $$;
 
 create function public.tournament_create_pairing_round(
   p_tournament bigint, p_round integer, p_pairings jsonb, p_allow_rematches boolean default false
@@ -377,7 +377,7 @@ begin
   perform private.audit(private.current_actor(), 'tournament.pairings.create', 'tournament', p_tournament::text,
     'Nouvelle ronde créée', null, jsonb_build_object('round', p_round, 'pairings', jsonb_array_length(p_pairings), 'rematches', v_rematches));
   return jsonb_build_object('round', p_round, 'pairings', jsonb_array_length(p_pairings), 'rematches', v_rematches);
-end $$;
+end; $$;
 
 create function public.tournament_record_pairing_result(
   p_pairing bigint, p_result text, p_reason text default null, p_invalidate_future boolean default false
@@ -421,7 +421,7 @@ begin
     jsonb_build_object('result', v_old),
     jsonb_build_object('result', p_result, 'invalidated_rounds', v_future_rounds));
   return jsonb_build_object('result', p_result, 'invalidated_rounds', v_future_rounds);
-end $$;
+end; $$;
 
 grant execute on function public.tournament_set_pairing_entries(bigint, jsonb),
   public.tournament_create_pairing_round(bigint, integer, jsonb, boolean),
@@ -462,5 +462,6 @@ begin
     join public.players p on p.id = s.player_id
    where p.is_public and p.status <> 'inactive' and not p.is_demo
    order by s.gain desc nulls last, s.rating desc nulls last, p.display_name;
-end $$;
+end; $$;
 grant execute on function public.ranking_period_progression(text, timestamptz, timestamptz) to anon, authenticated;
+
