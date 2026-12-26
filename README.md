@@ -72,3 +72,12 @@ npm run test:e2e    # parcourt 37 écrans dans Chromium avec un faux Supabase (n
 ## Ce qui change par rapport à l'ancien site
 
 Sauvegardes et `install.php` n'étant plus exposés, mots de passe gérés par Supabase Auth (plus de compte MySQL `root`), envoi d'images vérifié (type réel, taille, réduction) et limité aux administrateurs, droits par table (RLS) au lieu de pages protégées une à une, journal d'audit non modifiable, et plus aucune requête SQL construite à la main.
+
+
+## Formats de tournois locaux
+
+Les tournois en présentiel peuvent utiliser le **système suisse**, le **toutes-rondes** ou l'**élimination directe**. L'administration génère les appariements à partir des inscriptions confirmées, saisit les résultats et recalcule le classement après chaque partie. Le suisse départage par points, Buchholz, victoires puis Elo initial ; le toutes-rondes planifie chaque paire une seule fois ; l'élimination directe construit un tableau à têtes de série et fait progresser les vainqueurs. Une partie à élimination directe doit être départagée : une nulle ne fait pas avancer un joueur.
+
+Les scores de partie sont séparés des crédits **PolyFun**. À la clôture, le crédit PolyFun transactionnel existant est étendu aux tournois locaux : tous les joueurs ayant disputé au moins une partie sont récompensés selon leur rang et le coefficient du tournoi. Les exemptions seules et les absents ne sont pas crédités. Les tournois en présentiel ne modifient jamais l'Elo.
+
+Pour déployer cette évolution, appliquez la nouvelle migration `supabase/migrations/20261226000001_tournament_formats.sql` après les migrations déjà présentes, puis déployez le site. Les tournois en ligne restent limités aux formats Arena et Suisse de leurs plateformes.
