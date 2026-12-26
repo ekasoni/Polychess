@@ -3,6 +3,9 @@ alter table public.tournaments drop constraint if exists tournaments_format_chec
 alter table public.tournaments add constraint tournaments_format_check
   check (format in ('arena','swiss','round_robin','knockout','double_elimination','other'));
 
+alter table public.tournament_standings add column if not exists buchholz double precision not null default 0;
+alter table public.tournament_standings add column if not exists played_games integer not null default 0;
+
 create table public.tournament_pairings (
   id bigint generated always as identity primary key,
   tournament_id bigint not null references public.tournaments(id) on delete cascade,
