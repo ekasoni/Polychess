@@ -21,7 +21,7 @@ export function tournamentFormatsTab({ tournament, registrations, players, initi
   const supported = ['swiss', 'round_robin', 'knockout'].includes(tournament.format);
   const syncStandings = async () => {
     const rows = calculateStandings(entrants, pairings);
-    await q(db.from('tournament_standings').delete().eq('tournament_id', tournament.id).eq('source', 'calculé'));
+    await q(db.from('tournament_standings').delete().eq('tournament_id', tournament.id).in('source', ['calculé', 'manuel']));
     if (rows.length) await q(db.from('tournament_standings').insert(rows.map((r) => ({
       tournament_id: tournament.id, player_id: r.player_id, username: r.username, rank: r.rank,
       score: r.score, wins: r.wins, draws: r.draws, losses: r.losses, buchholz: r.buchholz, played_games: r.played_games, source: 'calculé',
