@@ -58,7 +58,7 @@ export async function newDb({ skip = ['_cron'] } = {}) {
     if (skip.some(s => f.includes(s))) continue;
     const sql = readFileSync(join(MIGRATIONS_DIR, f), 'utf8');
     try { await db.exec(sql); }
-    catch (e) { console.error('MIGRATION_PARSE_DEBUG', f, Object.getOwnPropertyNames(e).map(k => [k, e[k]])); e.message = `[${f}] ${e.message}`; throw e; }
+    catch (e) { e.message = `[${f}] ${e.message}`; throw e; }
   }
   return db;
 }

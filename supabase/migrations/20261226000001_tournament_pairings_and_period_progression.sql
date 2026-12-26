@@ -287,7 +287,7 @@ begin
   if t.format in ('swiss','knockout') and p_round > coalesce(t.rounds, 0) then
     perform private.fail('Le nombre de rondes prévu est atteint.', 'conflit');
   end if;
-  if t.format = 'round_robin' and p_round > case when v_count % 2 = 1 then v_count else v_count - 1 end then
+  if t.format = 'round_robin' and p_round > (case when v_count % 2 = 1 then v_count else v_count - 1 end) then
     perform private.fail('Toutes les rondes toutes rondes ont déjà été créées.', 'conflit');
   end if;
   if p_pairings is null or jsonb_typeof(p_pairings) is distinct from 'array' then
