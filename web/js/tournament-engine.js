@@ -106,12 +106,14 @@ export function generateKnockoutRound(playersInput, games = [], round = 1) {
   if (round === 1) {
     const seeded = [...players].sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name, 'fr'));
     const size = 2 ** Math.ceil(Math.log2(seeded.length));
-    const byes = size - seeded.length;
+    let order = [1, 2];
+    while (order.length < size) order = order.flatMap((seed) => [seed, order.length * 2 + 1 - seed]);
+    const slots = order.map((seed) => seeded[seed - 1] ?? null);
     const result = [];
-    let board = 1;
-    for (let i = 0; i < byes; i++) result.push(pair(seeded[i], null, round, board++));
-    const rest = seeded.slice(byes);
-    while (rest.length > 1) result.push(pair(rest.shift(), rest.pop(), round, board++));
+    for (let i = 0; i < slots.length; i += 2) {
+      const white = slots[i]; const black = slots[i + 1];
+      if (white || black) result.push(pair(white ?? black, white && black ? black : null, round, result.length + 1));
+    }
     return result;
   }
   const previous = (games ?? []).filter((g) => Number(g.round) === round - 1 && g.phase === 'main');
