@@ -2,6 +2,7 @@ import { h, badge, tabs, modal, field, readForm, busy, toast, toastError, prompt
   T_STATUS, REG_STATUS, GAME_STATUS, EXT_STATUS, PLATFORM, VENUE } from '../ui.js';
 import { q, db, rpc, fn } from '../api.js';
 import { tournamentFields, tournamentValues } from './tournaments.js';
+import { tournamentFormatsTab } from './tournament-formats.js';
 
 const NEXT = { draft: ['published'], published: ['registration_open', 'draft'], registration_open: ['registration_closed'], registration_closed: ['in_progress', 'registration_open'], in_progress: ['awaiting_results'], awaiting_results: ['results_review', 'completed'], results_review: ['completed'] };
 const VERB = { published: 'Publier', registration_open: 'Ouvrir les inscriptions', registration_closed: 'Clore les inscriptions', in_progress: 'Démarrer le tournoi', awaiting_results: 'Passer en attente des résultats', results_review: 'Passer à la vérification', completed: 'Marquer comme terminé', draft: 'Repasser en brouillon' };
@@ -13,11 +14,12 @@ export default async ({ params }) => {
     try {
       const [t] = await q(db.from('tournaments').select('*').eq('id', id));
       if (!t) { root.replaceChildren(h('h1', 'Tournoi introuvable'), h('a', { class: 'btn', href: '#/admin/tournois' }, 'Retour à la liste')); return; }
-      const [regs, games, standings, players] = await Promise.all([
+      const [regs, games, standings, players, pairings] = await Promise.all([
         q(db.from('registrations').select('id,player_id,polyfun_status,external_status,rating_at_registration,username,rating_from_cache').eq('tournament_id', id).order('created_at')),
         q(db.from('tournament_games').select('*').eq('tournament_id', id).order('played_at').limit(500)),
         q(db.from('tournament_standings').select('*').eq('tournament_id', id).order('rank')),
         q(db.from('players').select('id,display_name').order('display_name').limit(1000)),
+        q(db.from('tournament_pairings').select('*').eq('tournament_id', id).order('round').order('board')),
       ]);
       const pn = Object.fromEntries(players.map((p) => [p.id, p.display_name]));
       const reload = () => render();
@@ -80,7 +82,7 @@ export default async ({ params }) => {
         t.rated_internally ? h('div', { class: 'panel stack' }, h('h3', 'Recalculer le classement du club'), h('p', 'Rejoue toutes les parties validées dans l\'ordre. À utiliser après une correction de partie.'), h('div', null, h('button', { class: 'btn ghost', type: 'button', onclick: async (e) => { const why = await promptDialog('Motif du recalcul', { title: 'Recalculer les Elo du club' }); if (!why) return; act(() => rpc('rebuild_ratings', { p_reason: why }), 'Classement recalculé.')(e); } }, 'Recalculer'))) : null);
 
       root.replaceChildren(h('p', { class: 'small' }, h('a', { href: '#/admin/tournois' }, '← Tous les tournois')), h('div', { class: 'page-head' }, h('div', null, h('h1', t.name), h('div', { class: 'row' }, h('span', { class: `badge ${st}` }, sl), h('span', { class: 'small' }, `${VENUE[t.venue]} · ${fmtDateTime(t.starts_at)}`))), h('a', { class: 'btn ghost', href: `#/tournois/${t.slug}` }, 'Voir la page publique')),
-        tabs([{ label: 'Détails', render: detailsTab }, { label: `Inscriptions (${regs.length})`, render: regsTab }, { label: `Parties (${games.length})`, render: gamesTab }, { label: 'Classement', render: standingsTab }, { label: 'Plateforme', render: platformTab }, { label: 'Clôture', render: closeTab }]));
+        tabs([{ label: 'Détails', render: detailsTab }, { label: `Inscriptions (${regs.length})`, render: regsTab }, ...(t.venue === 'in_person' ? [{ label: 'Appariements', render: () => tournamentFormatsTab({ tournament: t, registrations: regs, players, initialPairings: pairings }) }] : []), { label: `Parties (${games.length})`, render: gamesTab }, { label: 'Classement', render: standingsTab }, { label: 'Plateforme', render: platformTab }, { label: 'Clôture', render: closeTab }]));
     } catch (e) { root.replaceChildren(errorBox(e)); }
   }
   render();
