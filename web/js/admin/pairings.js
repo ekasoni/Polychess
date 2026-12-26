@@ -200,7 +200,7 @@ export function pairingAdministration({ tournament, players }) {
 
   function draw() {
     const maxRounds = tournament.format === 'swiss'
-      ? Number(tournament.rounds || 0)
+      ? Number(tournament.rounds || roundCount('swiss', entries.length))
       : roundCount(tournament.format, entries.length);
     const lastRound = pairings.length ? Math.max(...pairings.map((game) => Number(game.round_number))) : 0;
     const currentRound = pairings.filter((game) => Number(game.round_number) === lastRound);
