@@ -194,7 +194,10 @@ grant insert, update, delete on public.lesson_sections to authenticated;
 create policy exercises_read on public.exercises for select to anon, authenticated
   using (is_published or public.is_admin());
 create policy exercises_admin on public.exercises for all to authenticated using (public.is_admin()) with check (public.is_admin());
-grant select on public.exercises to anon, authenticated;
+-- Ne jamais exposer la solution UCI dans les réponses PostgREST publiques : elle sera
+-- fournie ultérieurement par une fonction de validation dédiée.
+grant select (id, lesson_id, title, fen, explanation, theme, level, difficulty, is_published, created_at)
+  on public.exercises to anon, authenticated;
 grant insert, update, delete on public.exercises to authenticated;
 
 create policy exercise_attempts_own on public.exercise_attempts for all to authenticated
