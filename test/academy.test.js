@@ -21,7 +21,9 @@ test('Académie : toutes les tables activent RLS et protègent les écritures', 
     assert.match(migration, new RegExp("alter table public\\." + table + " enable row level security", 'i'), table);
   }
   assert.match(migration, /public\\.is_admin\\(\\)/);
-  assert.match(migration, /user_id = auth\\.uid\\(\\)/);\n  assert.match(migration, /grant select \\(id, lesson_id, title, fen, explanation, theme, level, difficulty, is_published, created_at\\)\\s+on public\\.exercises/i);\n  assert.doesNotMatch(migration, /grant select on public\\.exercises to anon, authenticated/i);
+  assert.match(migration, /user_id = auth\\.uid\\(\\)/);
+  assert.match(migration, /grant select \\(id, lesson_id, title, fen, explanation, theme, level, difficulty, is_published, created_at\\)\\s+on public\\.exercises/i);
+  assert.doesNotMatch(migration, /grant select on public\\.exercises to anon, authenticated/i);
 });
 
 test('Académie : identifiants YouTube validés et doublons empêchés', () => {
