@@ -38,7 +38,7 @@ export default async function videoPage({params}){
    if(!session||!player?.getCurrentTime||stopped)return;
    try{const pos=Math.max(0,Math.floor(player.getCurrentTime()||0));const duration=Math.max(0,Math.floor(player.getDuration()||0));await q(db.from('video_progress').upsert({user_id:session.user.id,video_id:v.id,position_seconds:pos,duration_seconds:duration||null,completed:duration>0&&pos>=duration-20,updated_at:new Date().toISOString()},{onConflict:'user_id,video_id'}));}catch(e){console.warn('Progression vidéo non enregistrée',e);}
   };
-  const stop=()=>{if(stopped)return;stopped=true;if(timer)clearInterval(timer);save();};
+  const stop=()=>{if(stopped)return;if(timer)clearInterval(timer);save();stopped=true;};
   window.addEventListener('hashchange',stop,{once:true});window.addEventListener('pagehide',stop,{once:true});
   try{
    const YT=await loadYouTubeApi();
