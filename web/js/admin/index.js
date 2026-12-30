@@ -8,6 +8,7 @@ export const adminRoutes = [
   { path: '/admin/anomalies',      title: 'Anomalies',       group: 'Compétition', load: () => import('./anomalies.js') },
   { path: '/admin/recompenses',    title: 'Récompenses',     group: 'Compétition', load: () => import('./awards.js') },
   { path: '/admin/synchronisation', title: 'Synchronisation', group: 'Compétition', load: () => import('./sync.js') },
+  { path: '/admin/academie',       title: 'Vidéothèque',     group: 'Académie', load: () => import('./academy.js') },
   { path: '/admin/actualites',     title: 'Actualités',      group: 'Contenu du site', load: () => import('./news.js') },
   { path: '/admin/galeries',       title: 'Galeries',        group: 'Contenu du site', load: () => import('./galleries.js') },
   { path: '/admin/partenaires',    title: 'Partenaires',     group: 'Contenu du site', load: () => import('./sponsors.js') },
