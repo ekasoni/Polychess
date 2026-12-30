@@ -38,7 +38,7 @@ function adminLayout(node) {
 }
 adminRoutes.forEach((r) => addRoute({ ...r, guard: 'admin', layout: adminLayout }));
 
-const NAV = [['/', 'Accueil'], ['/classements', 'Classements'], ['/tournois', 'Tournois'], ['/joueurs', 'Joueurs'], ['/actualites', 'Actualités'], ['/galeries', 'Galeries'], ['/club', 'Le club']];
+const NAV = [['/', 'Accueil'], ['/classements', 'Classements'], ['/tournois', 'Tournois'], ['/joueurs', 'Joueurs'], ['/academie', 'Académie'], ['/actualites', 'Actualités'], ['/galeries', 'Galeries'], ['/club', 'Le club']];
 const navEl = document.getElementById('nav');
 const toggle = document.querySelector('.nav-toggle');
 
