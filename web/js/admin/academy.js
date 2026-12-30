@@ -28,11 +28,11 @@ export default async function adminAcademy(){
  const list=h('div',{class:'stack'});
  root.append(form,h('div',{class:'section-head'},h('h2','Vidéos enregistrées')),list);
  async function refresh(){
-  const [cats,rows]=await Promise.all([q(db.from('video_categories').select('id,name').order('sort_order')),q(db.from('educational_videos').select('id,title,youtube_video_id,level,is_published,created_at,video_categories(name)').order('created_at',{ascending:false})]);
+  const [cats,rows]=await Promise.all([q(db.from('video_categories').select('id,name').order('sort_order')),q(db.from('educational_videos').select('id,title,youtube_video_id,description,channel_title,category_id,level,is_published,created_at,video_categories(name)').order('created_at',{ascending:false})]);
   category.replaceChildren(...cats.map(c=>h('option',{value:c.id},c.name)));
   list.replaceChildren(...(rows.length?rows.map(v=>{
    const edit=h('button',{class:'btn ghost sm',type:'button'},'Modifier');
-   edit.addEventListener('click',()=>{editingId=v.id;title.value=v.title;url.value='https://www.youtube.com/watch?v='+v.youtube_video_id;desc.value='';channel.value='';level.value=v.level;category.value='';published.checked=v.is_published;form.querySelector('button[type=submit]').textContent='Enregistrer les modifications';form.scrollIntoView({behavior:'smooth',block:'start'});});
+   edit.addEventListener('click',()=>{editingId=v.id;title.value=v.title;url.value='https://www.youtube.com/watch?v='+v.youtube_video_id;desc.value=v.description||'';channel.value=v.channel_title||'';level.value=v.level;category.value=v.category_id||'';published.checked=v.is_published;form.querySelector('button[type=submit]').textContent='Enregistrer les modifications';form.scrollIntoView({behavior:'smooth',block:'start'});});
    const toggle=h('button',{class:'btn ghost sm',type:'button'},v.is_published?'Dépublier':'Publier');
    toggle.addEventListener('click',async()=>{toggle.disabled=true;try{await q(db.from('educational_videos').update({is_published:!v.is_published,published_at:!v.is_published?new Date().toISOString():null}).eq('id',v.id));toast('Statut mis à jour.');await refresh();}catch(e){status.textContent=e.message;toggle.disabled=false;}});
    const del=h('button',{class:'btn danger sm',type:'button'},'Supprimer');
