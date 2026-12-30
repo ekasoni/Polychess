@@ -30,6 +30,9 @@
     audit_logs: [{ id: 1, actor: 'admin:x', action: 'tournament.transition', entity: 'tournament', entity_id: '1', reason: null, before: { status: 'draft' }, after: { status: 'published' }, created_at: iso(-1) }],
     app_settings: [{ key: 'elo_start', value: 1500, description: '' }, { key: 'elo_k_standard', value: 20 }, { key: 'mvp_weight_peak', value: 0.4 }],
     admins: [],
+    video_categories: [{ id: 'cat-tactics', slug: 'tactique', name: 'Tactique', description: 'Motifs tactiques et calcul.', sort_order: 20 }],
+    educational_videos: [{ id: 'video-demo-001', youtube_video_id: 'dQw4w9WgXcQ', title: 'Exemple de cours tactique', description: 'Vidéo de démonstration du lecteur intégré.', channel_title: 'PolyChess', thumbnail_url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', level: 'beginner', category_id: 'cat-tactics', is_published: true, published_at: iso(-1), objectives: [], chapters: [] }],
+    video_playlists: [], playlist_videos: [], learning_paths: [], lessons: [], lesson_sections: [], exercises: [], exercise_attempts: [], video_progress: [], video_bookmarks: [], learning_progress: [],
   };
   D.tournaments = D.tournament_overview;
   const role = () => window.__MOCK_ROLE ?? 'anon';

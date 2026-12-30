@@ -54,6 +54,18 @@ node scripts/import-legacy.mjs ancienne-sauvegarde.sql import-legacy.sql
 ```
 Relisez `import-legacy.sql`, exécutez-le **une seule fois** dans l'éditeur SQL, puis envoyez dans le bucket `media` les images listées par le script (dossier `legacy/…`). Les Elo saisis à la main ne sont pas repris : chaque joueur associe ses comptes Chess.com/Lichess et l'Elo est lu automatiquement. Les comptes administrateurs sont à recréer (étape 7). Ne conservez pas l'ancien dossier `backups/` en ligne : il contenait des données personnelles lisibles par n'importe qui.
 
+## Académie PolyChess (première version)
+
+La branche `feature/academie-pedagogie` ajoute l'espace `#/academie` et une vidéothèque YouTube intégrée.
+
+- Pages publiques : `#/academie`, `#/academie/videos`, `#/academie/videos/<id>`, `#/academie/parcours`, `#/academie/exercices`.
+- Administration des vidéos : `#/admin/academie` (rôle administrateur existant).
+- Lecteur : YouTube IFrame API, hébergé sur `youtube-nocookie.com` ; reprise de lecture et favoris pour les membres connectés.
+- Migration : `supabase/migrations/20261230000001_academy.sql`. Elle crée les catégories, vidéos, playlists, parcours, leçons, exercices et tables de progression avec RLS. Appliquer cette migration au projet Supabase avant d'utiliser les pages.
+- Les liens, titres et descriptions YouTube sont saisis par l'administrateur. Aucune clé YouTube Data API n'est requise ni exposée dans le navigateur.
+
+Cette première version fournit les fondations et le parcours de lecture vidéo. L'éditeur complet des parcours, le lecteur d'exercices interactif, la bibliothèque PGN et le rôle dédié de formateur restent des évolutions séparées.
+
 ## Tests
 
 ```
