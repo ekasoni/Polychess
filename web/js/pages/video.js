@@ -45,7 +45,8 @@ export default async function videoPage({params}){
    if(stopped)return root;
    player=new YT.Player('academy-youtube-player',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',videoId:v.youtube_video_id,playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin,enablejsapi:1,start:Math.max(0,Number(saved?.position_seconds)||0)},events:{
     onReady:e=>{const duration=e.target.getDuration();if(saved?.position_seconds>10&&duration>saved.position_seconds+15)e.target.seekTo(saved.position_seconds,true);},
-    onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING&&!timer)timer=setInterval(save,15000);if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED)save();if(e.data===YT.PlayerState.ENDED&&timer){clearInterval(timer);timer=null;}},\n    onError:()=>playerHost.append(h('p',{class:'alert warn'},'Cette vidéo ne peut pas être lue dans PolyChess. Elle est peut-être privée ou son intégration est désactivée.'))
+    onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING&&!timer)timer=setInterval(save,15000);if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED)save();if(e.data===YT.PlayerState.ENDED&&timer){clearInterval(timer);timer=null;}},
+    onError:()=>playerHost.append(h('p',{class:'alert warn'},'Cette vidéo ne peut pas être lue dans PolyChess. Elle est peut-être privée ou son intégration est désactivée.'))
    }});
   }catch(e){playerHost.replaceChildren(h('div',{class:'alert warn'},'Le lecteur intégré est indisponible. Vérifiez votre connexion ou les restrictions de cette vidéo.'));}
   if(saved?.position_seconds>10)root.querySelector('.academy-video-main').append(h('p',{class:'dim small'},`Reprise proposée à ${formatTime(saved.position_seconds)}.`));
