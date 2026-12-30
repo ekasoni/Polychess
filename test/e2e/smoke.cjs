@@ -8,9 +8,9 @@ const server = http.createServer((req, res) => {
   const f = path.join(WEB, p); if (!f.startsWith(WEB) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PUBLIC = ['/', '/classements', '/joueurs', '/joueurs/00000000-0000-0000-0000-000000000001', '/tournois', '/tournois/t-1', '/tournois/t-3', '/actualites', '/actualites/ouverture-saison', '/galeries', '/galeries/1', '/recompenses', '/club', '/connexion'];
+const PUBLIC = ['/', '/classements', '/joueurs', '/joueurs/00000000-0000-0000-0000-000000000001', '/tournois', '/tournois/t-1', '/tournois/t-3', '/actualites', '/actualites/ouverture-saison', '/galeries', '/galeries/1', '/recompenses', '/club', '/academie', '/academie/videos', '/academie/videos/video-demo-001', '/academie/parcours', '/academie/exercices', '/connexion'];
 const PLAYER = ['/mon-espace', '/mon-espace/comptes', '/mon-espace/tournois', '/mon-espace/notifications'];
-const ADMIN = ['/admin', '/admin/joueurs', '/admin/tournois', '/admin/tournois/1', '/admin/tournois/4', '/admin/anomalies', '/admin/recompenses', '/admin/synchronisation', '/admin/actualites', '/admin/galeries', '/admin/partenaires', '/admin/equipe', '/admin/a-propos', '/admin/parametres', '/admin/journal', '/admin/sauvegarde'];
+const ADMIN = ['/admin', '/admin/joueurs', '/admin/tournois', '/admin/tournois/1', '/admin/tournois/4', '/admin/anomalies', '/admin/recompenses', '/admin/synchronisation', '/admin/actualites', '/admin/galeries', '/admin/partenaires', '/admin/equipe', '/admin/a-propos', '/admin/academie', '/admin/parametres', '/admin/journal', '/admin/sauvegarde'];
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch(); const failures = []; const shots = process.env.SHOTS;
