@@ -7,9 +7,9 @@ const migration=await readFile(new URL('../supabase/migrations/20261231000001_li
 
 test('OAuth Lichess valide le profil réel et persiste uniquement son identifiant',async()=>{
   const calls=[];
-  const result=await playerAction({action:'link_lichess_oauth',userId:'auth-user',params:{accessToken:'private-token-value'}},{
+  const result=await playerAction({action:'link_lichess_oauth',userId:'auth-user',params:{accessToken:'private-token-value-long'}},{
     store:{async getPlayerByUser(id){assert.equal(id,'auth-user');return{id:'player-1'};},async rpc(name,args){calls.push({name,args});return{accountId:17,username:'JoueurLichess',verified:true};}},
-    connectors:{lichess:{async fetchOAuthAccount(token){assert.equal(token,'private-token-value');return{uid:'playeruid',username:'JoueurLichess'};}}},
+    connectors:{lichess:{async fetchOAuthAccount(token){assert.equal(token,'private-token-value-long');return{uid:'playeruid',username:'JoueurLichess'};}}},
   });
   assert.deepEqual(result,{accountId:17,username:'JoueurLichess',verified:true});
   assert.deepEqual(calls,[{name:'account_link_oauth',args:{p_player:'player-1',p_username:'JoueurLichess',p_uid:'playeruid'}}]);

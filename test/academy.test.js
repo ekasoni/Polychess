@@ -15,7 +15,10 @@ test('Académie : toutes les entités pédagogiques sont créées', () => {
 });
 
 test('Académie : toutes les tables activent RLS et protègent les écritures', () => {
-  for (const table of tables) assert.ok(migration.includes('alter table public.' + table + ' enable row level security'), table);
+  const rlsLoop = migration.match(/foreach t in array array\[([\s\S]*?)\] loop([\s\S]*?)end loop;/);
+  assert.ok(rlsLoop, 'boucle de sécurité RLS absente');
+  for (const table of tables) assert.ok(rlsLoop[1].includes(`'${table}'`), table);
+  assert.match(rlsLoop[2], /alter table public\.%I enable row level security/);
   assert.ok(migration.includes('public.is_admin()'));
   assert.ok(migration.includes('user_id = auth.uid()'));
 });
