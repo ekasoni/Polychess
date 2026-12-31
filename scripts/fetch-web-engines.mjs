@@ -20,7 +20,7 @@ for (const [name, expected] of engineFiles) {
     const bytes = await readFile(destination);
     if (createHash('sha256').update(bytes).digest('hex') === expected) continue;
   } catch { /* installation or cache is incomplete */ }
-  const url = `https://cdn.jsdelivr.net/npm/stockfish@18.0.8/bin/${name}`;
+  const url = `https://unpkg.com/stockfish@18.0.8/bin/${name}`;
   const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!response.ok) throw new Error(`Téléchargement Stockfish impossible (${name}, HTTP ${response.status}).`);
   const bytes = Buffer.from(await response.arrayBuffer());
@@ -40,7 +40,7 @@ for (const name of ['LICENSE', 'LICENSE.md', 'LICENSE.txt']) {
   try { chessLicense = await readFile(join(chess, name), 'utf8'); break; } catch { /* try the next common name */ }
 }
 if (chessLicense) await writeFile(join(engineDir, 'chess.js-LICENSE.txt'), chessLicense);
-const licenseUrl = 'https://cdn.jsdelivr.net/npm/stockfish@18.0.8/Copying.txt';
+const licenseUrl = 'https://unpkg.com/stockfish@18.0.8/Copying.txt';
 const licenseResponse = await fetch(licenseUrl, { signal: AbortSignal.timeout(30_000) });
 if (!licenseResponse.ok) throw new Error(`Licence Stockfish indisponible (HTTP ${licenseResponse.status}).`);
 const license = await licenseResponse.text();
