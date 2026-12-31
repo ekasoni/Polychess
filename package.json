@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "PolyChess — club d'échecs + moteur PolyFun sur Supabase",
+  "description": "PolyChess — club d'échecs + moteur PolyFun sur Neon",
   "scripts": {
     "start": "node server.mjs",
     "backup:b2": "node scripts/backup-b2.mjs",

@@ -3,6 +3,9 @@ import { createReadStream, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fetchCommunityStats } from './community-data.js';
+import { createNeonStore } from './neon-store.js';
+import { playerAction, adminAction, toAppError } from './supabase/functions/_shared/actions.js';
+import { createConnectors } from './supabase/functions/_shared/connectors.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'web');
 const port = Number(process.env.PORT || 3000);
@@ -32,8 +35,9 @@ const B2_APPLICATION_KEY = process.env.B2_APPLICATION_KEY;
 const B2_BUCKET_ID = process.env.B2_BUCKET_ID;
 const B2_BUCKET_NAME = process.env.B2_BUCKET_NAME;
 const B2_PUBLIC_URL = String(process.env.B2_PUBLIC_URL || '').replace(/\/$/, '');
-const SUPABASE_URL = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
+const NEON_DATA_API_URL = String(process.env.NEON_DATA_API_URL || '').replace(/\/$/, '');
+const NEON_DATABASE_URL = String(process.env.NEON_DATABASE_URL || '').replace(/\/$/, '');
+const LEGACY_MEDIA_PUBLIC_BASE = String(process.env.LEGACY_MEDIA_PUBLIC_BASE || 'https://tqjnzkhxgktrjzvnnlqj.supabase.co/storage/v1/object/public/media').replace(/\/$/, '');
 let b2AuthCache = null;
 
 function b2Enabled() {
@@ -62,15 +66,50 @@ async function readJson(req) {
 }
 async function currentUser(req) {
   const bearer = req.headers.authorization;
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !bearer?.startsWith('Bearer ')) return null;
-  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: bearer } });
-  return response.ok ? response.json() : null;
+  if (!NEON_DATA_API_URL || !bearer?.startsWith('Bearer ')) return null;
+  try {
+    const response = await fetch(`${NEON_DATA_API_URL}/rpc/current_auth_user`, {
+      method: 'POST',
+      headers: { Authorization: bearer, 'Content-Type': 'application/json', 'Accept-Profile': 'public', 'Content-Profile': 'public' },
+      body: '{}',
+    });
+    if (!response.ok) return null;
+    const claims = await response.json();
+    const id = claims?.sub || claims?.user_id || null;
+    return id ? { id, email: claims.email || null } : null;
+  } catch { return null; }
 }
 async function isAdmin(req) {
-  const bearer = req.headers.authorization;
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !bearer?.startsWith('Bearer ')) return false;
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_admin`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: bearer, 'Content-Type': 'application/json' }, body: '{}' });
-  return response.ok && (await response.json()) === true;
+  const user = await currentUser(req);
+  if (!user) return false;
+  try { return await createNeonStore(req.headers.authorization).isAdmin(user.id); }
+  catch { return false; }
+}
+
+async function actionApi(req, res, adminOnly = false) {
+  if (req.method === 'OPTIONS') return respond(res, 204, 'application/json; charset=utf-8', '');
+  if (req.method !== 'POST') return respond(res, 405, 'application/json; charset=utf-8', JSON.stringify({ error: { code: 'requete_invalide', message: 'Méthode non autorisée.' } }));
+  const user = await currentUser(req);
+  if (!user) return respond(res, 401, 'application/json; charset=utf-8', JSON.stringify({ error: { code: 'non_authentifie', message: 'Connectez-vous pour continuer.' } }));
+  let body;
+  try { body = await readJson(req); }
+  catch { return respond(res, 400, 'application/json; charset=utf-8', JSON.stringify({ error: { code: 'requete_invalide', message: 'Corps de requête invalide.' } })); }
+  const store = createNeonStore(req.headers.authorization);
+  try {
+    if (adminOnly && !(await store.isAdmin(user.id))) {
+      return respond(res, 403, 'application/json; charset=utf-8', JSON.stringify({ error: { code: 'interdit', message: 'Action réservée aux administrateurs.' } }));
+    }
+    const { action, ...params } = body ?? {};
+    const connectors = createConnectors({ userAgent: process.env.USER_AGENT || undefined, lichessToken: process.env.LICHESS_TOKEN || null });
+    const result = adminOnly
+      ? await adminAction({ action, params, actor: `admin:${user.email || user.id}` }, { store, connectors })
+      : await playerAction({ action, params, userId: user.id }, { store, connectors });
+    return respond(res, 200, 'application/json; charset=utf-8', JSON.stringify({ data: result }));
+  } catch (error) {
+    const err = toAppError(error);
+    if (err.status >= 500) console.error(adminOnly ? 'admin-api' : 'player-api', error);
+    return respond(res, err.status, 'application/json; charset=utf-8', JSON.stringify({ error: { code: err.code, message: err.message } }));
+  }
 }
 
 async function communityData() {
@@ -88,6 +127,16 @@ async function communityData() {
 }
 
 const server = http.createServer(async (req, res) => {
+  if (req.url === '/api/config' && req.method === 'GET') {
+    if (!NEON_DATABASE_URL || !NEON_DATA_API_URL) return respond(res, 503, 'application/json; charset=utf-8', JSON.stringify({ error: 'Neon n’est pas encore configuré sur le serveur.' }));
+    return respond(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      neonDatabaseUrl: NEON_DATABASE_URL,
+      mediaPublicBase: b2Enabled() ? B2_PUBLIC_URL : '',
+      legacyMediaPublicBase: LEGACY_MEDIA_PUBLIC_BASE,
+    }));
+  }
+  if (req.url === '/api/player-api' || req.url === '/api/player-api/') return actionApi(req, res, false);
+  if (req.url === '/api/admin-api' || req.url === '/api/admin-api/') return actionApi(req, res, true);
   if (req.url === '/api/health' || req.url === '/api/health/') {
     return respond(res, 200, 'application/json; charset=utf-8', JSON.stringify({ status: 'ok' }));
   }
