@@ -5,7 +5,7 @@ import { navigate } from '../router.js';
 export function tournamentFields(t = {}) {
   const v = (k, d = '') => t[k] ?? d;
   const dt = (k) => (t[k] ? new Date(new Date(t[k]).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
-  return h('form', { class: 'form-grid' },
+  const form = h('form', { class: 'form-grid' },
     field({ label: 'Nom', name: 'name', value: v('name'), required: true, wide: true }),
     field({ label: 'Lieu', name: 'venue', type: 'select', value: v('venue', 'online'), options: Object.entries(VENUE).map(([value, label]) => ({ value, label })) }),
     field({ label: 'Plateforme (en ligne)', name: 'platform', type: 'select', value: v('platform'), options: [{ value: '', label: '—' }, ...Object.entries(PLATFORM).map(([value, label]) => ({ value, label }))], hint: 'Chess.com : le tournoi se crée sur le site puis s\'associe par son adresse.' }),
@@ -14,15 +14,30 @@ export function tournamentFields(t = {}) {
     field({ label: 'Adresse ou salle (présentiel)', name: 'location', value: v('location') }),
     field({ label: 'Début', name: 'starts_at', type: 'datetime-local', value: dt('starts_at'), required: true }), field({ label: 'Durée (minutes)', name: 'duration_minutes', type: 'number', min: 5, value: v('duration_minutes', 60), required: true }),
     field({ label: 'Ouverture des inscriptions', name: 'registration_opens_at', type: 'datetime-local', value: dt('registration_opens_at') }), field({ label: 'Clôture des inscriptions', name: 'registration_closes_at', type: 'datetime-local', value: dt('registration_closes_at') }),
-    field({ label: 'Places maximum', name: 'max_participants', type: 'number', min: 2, value: v('max_participants') }), field({ label: 'Rondes', name: 'rounds', type: 'number', min: 1, value: v('rounds') }),
+    field({ label: 'Places maximum', name: 'max_participants', type: 'number', min: 2, value: v('max_participants') }), field({ label: 'Rondes', name: 'rounds', type: 'number', min: 1, value: v('rounds'), hint: 'En présentiel, le nombre est calculé à partir des participants après leur saisie.' }),
     field({ label: 'Elo minimum', name: 'min_rating', type: 'number', value: v('min_rating') }), field({ label: 'Elo maximum', name: 'max_rating', type: 'number', value: v('max_rating') }),
     field({ label: 'Description', name: 'description', type: 'textarea', rows: 3, value: v('description'), wide: true }), field({ label: 'Règlement', name: 'rules', type: 'textarea', rows: 3, value: v('rules'), wide: true }), field({ label: 'Récompenses', name: 'rewards', type: 'textarea', rows: 2, value: v('rewards'), wide: true }),
     field({ label: 'Compte pour le classement interne du club (tournois en ligne uniquement)', name: 'rated_internally', type: 'checkbox', value: v('rated_internally', true), wide: true }));
+  const venue = form.querySelector('[name="venue"]');
+  const format = form.querySelector('[name="format"]');
+  const syncFormats = () => {
+    const allowed = venue.value === 'online' ? ['arena', 'swiss'] : ['swiss', 'round_robin', 'knockout', 'other'];
+    const value = allowed.includes(format.value) ? format.value : allowed[0];
+    format.replaceChildren(...allowed.map((key) => h('option', { value: key, selected: key === value }, FORMAT[key])));
+    format.value = value;
+  };
+  venue.addEventListener('change', syncFormats);
+  syncFormats();
+  return form;
 }
 /** Normalise les champs saisis selon la règle « présentiel = pas de plateforme, jamais classé ». */
 export function tournamentValues(form) {
   const v = readForm(form);
-  if (v.venue === 'in_person') { v.platform = null; v.rated_internally = false; if (!v.category) v.category = null; } else if (!v.platform) throw new Error('Choisissez la plateforme d\'un tournoi en ligne.');
+  if (v.venue === 'in_person') {
+    v.platform = null; v.rated_internally = false; if (!v.category) v.category = null;
+    if (!['swiss', 'round_robin', 'knockout', 'other'].includes(v.format)) throw new Error('Choisissez un format en présentiel.');
+  } else if (!v.platform) throw new Error('Choisissez la plateforme d\'un tournoi en ligne.');
+  if (v.venue === 'online' && !['arena', 'swiss'].includes(v.format)) throw new Error('Choisissez une arène ou un système suisse en ligne.');
   if (v.venue === 'online' && !['bullet', 'blitz', 'rapid'].includes(v.category)) throw new Error('Un tournoi en ligne est en Bullet, Blitz ou Rapide.');
   if (v.venue === 'in_person' && v.category === 'classical') v.category = 'classical';
   return v;

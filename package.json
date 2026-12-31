@@ -10,9 +10,13 @@
     "pretest": "npm ci --include=dev",
     "test": "node --test \"test/**/*.test.js\"",
     "test:e2e": "node test/e2e/smoke.cjs",
-    "import-legacy": "node scripts/import-legacy.mjs"
+    "import-legacy": "node scripts/import-legacy.mjs",
+    "postinstall": "node scripts/fetch-web-engines.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
   }
 }

@@ -1,4 +1,4 @@
-import { h, loading, errorBox, fmtMonth, fmtRating, fmtNum, fmtDateTime, avatar } from '../ui.js';
+import { h, loading, errorBox, fmtMonth, fmtRating, fmtNum, fmtDateTime, avatar, PLATFORM } from '../ui.js';
 import { q, db, rpc } from '../api.js';
 import { wrap } from './_common.js';
 import { countryLabel } from '../countries.js';
@@ -22,6 +22,16 @@ const monthStart = (month) => `${month}-01`;
 const optional = async (promise, fallback) => { try { return await promise; } catch { return fallback; } };
 const deltaElo = (value) => value == null || !Number.isFinite(Number(value)) ? '—' : `${Number(value) > 0 ? '+' : Number(value) < 0 ? '−' : ''}${fmtNum(Math.abs(Number(value)))} Elo`;
 const platformRating = (value) => value == null ? 'Indisponible' : fmtRating(value);
+const PLATFORM_ICON = {
+  chesscom: 'assets/community/chessdotcom.svg',
+  lichess: 'assets/community/lichess.svg',
+};
+function platformMark(platform, value) {
+  const label = `${PLATFORM[platform]} : ${platformRating(value)}`;
+  return h('span', { class: 'rank-v2-platform-mark', role: 'img', title: label, 'aria-label': label },
+    h('img', { src: PLATFORM_ICON[platform], alt: '', 'aria-hidden': 'true' }),
+    h('strong', fmtRating(value)));
+}
 
 function freshnessLabel(date) {
   if (!date) return 'Aucune synchronisation connue';
@@ -65,7 +75,9 @@ function renderRankingTable(rows, status) {
             h('span', null,
               h('strong', row.name ?? 'Joueur PolyChess'),
               h('small', `${row.countryLabel || 'Pays non renseigné'}${row.username ? ` · @${row.username}` : ''}`),
-              h('small', { class: 'rank-v2-mobile-sources' }, `Chess.com ${platformRating(row.chesscom_rating)} · Lichess ${platformRating(row.lichess_rating)}`))),
+              h('small', { class: 'rank-v2-mobile-sources', 'aria-label': 'Cotes sur les plateformes' },
+                platformMark('chesscom', row.chesscom_rating),
+                platformMark('lichess', row.lichess_rating)))),
           row.stale ? h('small', { class: 'rank-v2-tag rank-v2-tag--warn' }, 'À actualiser') : row.provisional ? h('small', { class: 'rank-v2-tag' }, 'Provisoire') : null),
         h('td', { class: 'rank-v2-platform', 'data-label': 'Chess.com' }, platformRating(row.chesscom_rating)),
         h('td', { class: 'rank-v2-platform', 'data-label': 'Lichess' }, platformRating(row.lichess_rating)),
@@ -112,8 +124,8 @@ function methodDetails() {
     h('div', { class: 'rank-v2-method-body' },
       h('p', null, h('strong', 'Elo PolyChess de référence : '), 'moyenne des cotes Chess.com et Lichess disponibles pour la cadence sélectionnée. Une donnée absente est indiquée « — »; une cote provisoire ou ancienne reste signalée. La vue Général reprend l’agrégat des cadences calculé par le RPC existant; Bullet, Blitz et Rapide restent consultables séparément.'),
       h('p', null, h('strong', 'Points PolyFun : '), 'crédits distincts de l’Elo, attribués selon le barème des tournois validés. Ils ne servent pas à calculer la colonne Elo.'),
-      h('p', null, h('strong', 'Évolution Elo du mois : '), 'points Elo gagnés ou perdus depuis le début du mois, calculés depuis les snapshots réels par la fonction de progression existante. Le chiffre est actualisé toutes les 60 secondes tant que cette page reste ouverte et visible; « — » signifie que les snapshots ne permettent pas encore de calculer une variation fiable.'),
-      h('p', null, h('strong', 'Mouvements de rang : '), 'variation de rang comparée aux relevés antérieurs disponibles.'),
+      h('p', null, h('strong', 'Évolution Elo : '), 'points gagnés ou perdus sur la plage choisie, calculés depuis les snapshots réels. Le tiret indique que les relevés conservés ne permettent pas de calculer une variation fiable.'),
+      h('p', null, h('strong', 'Mouvements de rang : '), 'variation de rang comparée aux snapshots mensuels conservés; elle est indépendante de la période Elo sélectionnée.'),
       h('p', null, h('strong', 'MVP : '), 'résultat sauvegardé par le calcul mensuel PolyChess. Par cadence, le score existant est S = 0,4 × (pic − départ) + 0,6 × (fin − départ), avec seuil minimal de parties et contrôle d’éligibilité. Le MVP général utilise une moyenne de scores standardisés par cadence. Aucun indicateur de régularité n’est inventé.'),
       h('p', null, h('strong', 'Archives : '), 'un mois n’est proposé que si son snapshot de classement est conservé. Les archives ne sont pas reconstituées à partir des cotes actuelles.')));
 }

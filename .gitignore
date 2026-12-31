@@ -3,3 +3,10 @@ node_modules/
 import-legacy.sql
 web/config.local.js
 .env
+/web/node_modules/
+/web/js/vendor/chess.js
+/web/assets/stockfish/stockfish-18-lite-single.js
+/web/assets/stockfish/stockfish-18-lite-single.wasm
+/web/assets/stockfish/COPYING.txt
+/web/assets/stockfish/SOURCE.txt
+/web/assets/stockfish/chess.js-LICENSE.txt

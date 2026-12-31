@@ -4,6 +4,7 @@ import { h, toast } from './ui.js';
 import { addRoute, start, currentRoute, navigate } from './router.js';
 import { playerRoutes } from './player/index.js';
 import { adminRoutes } from './admin/index.js';
+import { finishLichessOAuthRedirect } from './lichess.js';
 
 const P = (file) => () => import(`./pages/${file}.js`);
 [
@@ -19,6 +20,16 @@ const P = (file) => () => import(`./pages/${file}.js`);
   { path: '/galeries/:id', title: 'Galerie', load: P('gallery') },
   { path: '/recompenses', title: 'Récompenses', load: P('awards') },
   { path: '/club', title: 'Le club', load: P('about') },
+  { path: '/academie', title: 'Académie', load: P('academy') },
+  { path: '/academie/videos', title: 'Vidéothèque', load: P('videos') },
+  { path: '/academie/videos/:id', title: 'Cours vidéo', load: P('video') },
+  { path: '/academie/parcours', title: 'Parcours pédagogiques', load: P('paths') },
+  { path: '/academie/exercices', title: 'Exercices', load: P('exercises') },
+  { path: '/academie/parcours/:slug', title: 'Parcours', load: P('path-detail') },
+  { path: '/academie/exercices/:id', title: 'Exercice', guard: 'auth', load: P('exercise') },
+  { path: '/academie/lichess', title: 'Lichess', load: P('lichess') },
+  { path: '/academie/analyse', title: 'Analyse', load: P('analysis') },
+  { path: '/academie/entrainement', title: 'Jouer contre Stockfish', load: P('engine-game') },
 ].forEach(addRoute);
 playerRoutes.forEach(addRoute);
 
@@ -33,7 +44,15 @@ function adminLayout(node) {
 }
 adminRoutes.forEach((r) => addRoute({ ...r, guard: 'admin', layout: adminLayout }));
 
-const NAV = [['/', 'Accueil'], ['/classements', 'Classements'], ['/tournois', 'Tournois'], ['/joueurs', 'Joueurs'], ['/actualites', 'Actualités'], ['/galeries', 'Galeries'], ['/club', 'Le club']];
+const NAV = [
+  { path: '/', label: 'Accueil' },
+  { href: 'https://lichess.org/', label: 'Jouer', external: true },
+  { path: '/tournois', label: 'Compétition' },
+  { path: '/academie', label: 'Académie' },
+  { href: 'https://lichess.org/learn', label: 'Apprendre', external: true },
+  { path: '/club', label: 'Communauté' },
+  { path: '/mon-espace', label: 'Profil', profile: true },
+];
 const navEl = document.getElementById('nav');
 const toggle = document.querySelector('.nav-toggle');
 
@@ -46,8 +65,17 @@ function renderNav() {
   const { path } = currentRoute();
   const active = (p) => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`));
   navEl.replaceChildren(...[
-    ...NAV.map(([p, label]) => h('a', { href: `#${p}`, 'aria-current': active(p) ? 'page' : null }, label)),
-    ...(state.user && state.player ? [h('a', { href: '#/mon-espace/comptes', 'aria-current': path === '/mon-espace/comptes' ? 'page' : null }, 'Comptes Chess.com / Lichess')] : []),
+    ...NAV.map((item) => {
+      const route = item.profile ? (state.user ? '/mon-espace' : '/connexion') : item.path;
+      return h('a', {
+        href: item.external ? item.href : '#' + route,
+        target: item.external ? '_blank' : null,
+        rel: item.external ? 'noopener noreferrer' : null,
+        'aria-label': item.external ? item.label + ' — Lichess, s’ouvre dans un nouvel onglet' : item.label,
+        'aria-current': item.external ? null : active(route) ? 'page' : null,
+      }, item.label, item.external ? h('span', { class: 'nav-external', 'aria-hidden': 'true' }, '↗') : null);
+    }),
+
     ...(state.admin ? [h('a', { href: '#/admin', 'aria-current': path.startsWith('/admin') ? 'page' : null }, 'Admin')] : []),
     state.user
       ? h('a', { class: 'btn sm', href: state.player ? '#/mon-espace/comptes' : '#/mon-espace' }, state.player ? 'Mes comptes' : (state.unread ? `Mon espace (${state.unread})` : 'Mon espace'))
@@ -95,5 +123,16 @@ window.addEventListener('hashchange', renderNav);
 renderNav();
 renderFooter();
 await refreshState();
+const oauthReturn = new URL(location.href);
+if (oauthReturn.searchParams.has('error')) {
+  sessionStorage.setItem('polychess.lichess.callback-error', 'Autorisation Lichess annulée. Vous pouvez réessayer.');
+  history.replaceState(null, '', `${location.origin}${location.pathname}#/academie/lichess`);
+} else if (oauthReturn.searchParams.has('code')) {
+  try { await finishLichessOAuthRedirect(); }
+  catch (error) {
+    sessionStorage.setItem('polychess.lichess.callback-error', error.message);
+    history.replaceState(null, '', `${location.origin}${location.pathname}#/academie/lichess`);
+  }
+}
 start(document.getElementById('app'), { onStart: renderNav });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.)/)) navigator.serviceWorker.register('sw.js').catch(() => {});

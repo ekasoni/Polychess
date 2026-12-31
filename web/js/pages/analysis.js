@@ -1,0 +1,93 @@
+import { Chess } from '../vendor/chess.js';
+import { h, toast, errorBox, loading } from '../ui.js';
+import { db, q, state } from '../api.js';
+import { parsePgn, START_FEN, scoreToCentipawns, classifyMove } from '../analysis-model.js';
+import { StockfishClient } from '../stockfish.js';
+import { createChessBoard } from '../chess-board.js';
+
+const ENGINE_VERSION = 'Stockfish 18 lite single-thread';
+const prettyScore = (score) => score?.type === 'mate' ? `Mat en ${score.value}` : `${(Number(score?.value ?? 0)/100).toFixed(2)}`;
+const gameName = (headers) => headers.White || headers.Black ? `${headers.White || 'Blancs'} – ${headers.Black || 'Noirs'}` : 'Analyse sans titre';
+
+export default async function analysisPage() {
+  const root=h('div',{class:'wrap section academy-page analysis-page'});
+  root.append(h('header',{class:'page-head'},h('span',{class:'academy-kicker'},'LABORATOIRE'),h('h1','Analyse de partie'),h('p','Chargez une partie ou une position, puis lancez Stockfish sur votre appareil. Le calcul ne démarre qu’à votre demande.')));
+  root.append(h('nav',{class:'academy-tabs','aria-label':'Académie'},h('a',{href:'#/academie'},'Académie'),h('a',{href:'#/academie/lichess'},'Lichess'),h('a',{href:'#/academie/analyse','aria-current':'page'},'Analyse'),h('a',{href:'#/academie/entrainement'},'Jouer contre Stockfish')));
+  let game=new Chess(); let headers={}; let positions=[game.fen()]; let moves=[]; let cursor=0; let worker=null; let aborter=null; let lastAnalysis=null;
+  const status=h('p',{class:'analysis-status','aria-live':'polite'},'Stockfish se chargera lorsque vous lancerez une analyse.');
+  const evalBox=h('div',{class:'analysis-eval'},'—'); const lines=h('div',{class:'analysis-lines'}); const moveList=h('div',{class:'analysis-moves'});
+  const fenInput=h('input',{value:game.fen(),'aria-label':'Position FEN'}); const pgnInput=h('textarea',{rows:5,placeholder:'Collez une partie au format PGN'});
+  const importStatus=h('div',{class:'small dim','aria-live':'polite'});
+  const board=createChessBoard({getGame:()=>game,onMove:() => {
+    moves=moves.slice(0,cursor); positions=positions.slice(0,cursor+1); moves.push(...game.history({verbose:true}).slice(-1).map((m)=>({san:m.san,uci:m.lan,fen:m.after,color:m.color}))); positions.push(game.fen());cursor=moves.length; fenInput.value=game.fen(); renderMoves(); cancelAnalysis();
+  }});
+  function renderMoves(){
+    moveList.replaceChildren(...moves.map((move,i)=>h('button',{type:'button',class:`analysis-move${i+1===cursor?' current':''}`,onclick:()=>{cursor=i+1;game=new Chess(positions[cursor]);board.refresh();fenInput.value=game.fen();cancelAnalysis();renderMoves();}},`${Math.floor(i/2)+1}${move.color==='w'?'.':'…'} ${move.san}`)));
+  }
+  function cancelAnalysis(){ aborter?.abort(); worker?.stop(); aborter=null; }
+  const runButton=h('button',{class:'btn',type:'button'},'Analyser la position');
+  const runGameButton=h('button',{class:'btn ghost',type:'button'},'Analyser la partie');
+  const stopButton=h('button',{class:'btn ghost sm',type:'button',hidden:true},'Arrêter');
+  const time=h('select',{},h('option',{value:700},'Rapide · 0,7 s'),h('option',{value:1800,selected:true},'Équilibrée · 1,8 s'),h('option',{value:5000},'Approfondie · 5 s'));
+  const multipv=h('select',{},h('option',{value:1},'1 variante'),h('option',{value:2},'2 variantes'),h('option',{value:3},'3 variantes'));
+  const progress=h('progress',{max:1,value:0,hidden:true});
+  async function saveAnalysis(record){
+    if(!state.user){status.textContent+=' · Connectez-vous pour enregistrer cette analyse.';return;}
+    try{await q(db.from('chess_analyses').insert({user_id:state.user.id,title:gameName(headers),source:headers.Source==='Lichess'?'lichess':'local',source_url:headers.URL||null,pgn:headers._pgn||'',start_fen:positions[0],engine_version:ENGINE_VERSION,analysis:record}));}catch(e){status.textContent=`Analyse terminée, sauvegarde impossible : ${e.message}`;}
+  }
+  runButton.addEventListener('click',async()=>{
+    cancelAnalysis();aborter=new AbortController();runButton.disabled=true;stopButton.hidden=false;status.textContent='Démarrage de Stockfish…';lines.replaceChildren();
+    try{
+      worker ||= new StockfishClient();
+      const result=await worker.analyze(game.fen(),{milliseconds:Number(time.value),multiPV:Number(multipv.value),signal:aborter.signal,onInfo:(line)=>{if(line.multipv===1){evalBox.textContent=prettyScore(line.score);status.textContent=`Profondeur ${line.depth} · ${ENGINE_VERSION}`;}}});
+      if(result.cancelled)return;
+      lines.replaceChildren(...result.lines.map((line)=>h('article',{class:'analysis-line'},h('strong',`#${line.multipv} · ${prettyScore(line.score)}`),h('span',line.pv.join(' ')))));
+      lastAnalysis={fen:game.fen(),bestmove:result.bestmove,lines:result.lines,at:new Date().toISOString()};await saveAnalysis([lastAnalysis]);
+      status.textContent=`Analyse terminée · ${ENGINE_VERSION} · 1 thread`;
+    }catch(e){status.textContent=e.message;}
+    finally{runButton.disabled=false;stopButton.hidden=true;aborter=null;}
+  });
+  stopButton.addEventListener('click',()=>{aborter?.abort();worker?.stop();});
+  runGameButton.addEventListener('click',async()=>{
+    if(moves.length===0){status.textContent='Importez une partie PGN pour analyser plusieurs positions.';return;}
+    cancelAnalysis();aborter=new AbortController();const signal=aborter.signal;runGameButton.disabled=true;progress.hidden=false;progress.max=moves.length+1;progress.value=0;stopButton.hidden=false;
+    const report=[];let prior=null;
+    try{
+      worker ||= new StockfishClient();
+      for(let i=0;i<positions.length;i++){
+        if(signal.aborted)break;
+        const result=await worker.analyze(positions[i],{milliseconds:Math.max(250,Math.min(Number(time.value),700)),multiPV:1,signal,onInfo:(info)=>{status.textContent=`Analyse ${i}/${moves.length} · profondeur ${info.depth}`;}});
+        if(result.cancelled)break;
+        const raw=scoreToCentipawns(result.lines[0]?.score);const turn=new Chess(positions[i]).turn();const whiteCp=raw===null?null:(turn==='w'?raw:-raw);
+        if(i>0&&prior&&whiteCp!==null&&prior.whiteCp!==null){const check=classifyMove(prior.whiteCp,whiteCp,moves[i-1].color);report.push({ply:i,san:moves[i-1].san,fen:positions[i],whiteCp,bestmove:result.bestmove,...check});}
+        else report.push({ply:i,fen:positions[i],whiteCp,bestmove:result.bestmove});
+        prior={whiteCp};progress.value=i+1;
+      }
+      if(!signal.aborted){
+        lastAnalysis={game:gameName(headers),engine:ENGINE_VERSION,moves:report,summary:{blunders:report.filter(x=>x.label==='Gaffe').length,errors:report.filter(x=>x.label==='Erreur').length,inaccuracies:report.filter(x=>x.label==='Imprécision').length}};
+        lines.replaceChildren(h('div',{class:'analysis-report'},h('strong','Rapport de partie'),h('span',`${lastAnalysis.summary.blunders} gaffe(s) · ${lastAnalysis.summary.errors} erreur(s) · ${lastAnalysis.summary.inaccuracies} imprécision(s)`),...report.filter(x=>x.label&&x.label!=='Bon coup').slice(0,8).map(x=>h('p',`${x.ply}. ${x.san} · ${x.label} · perte estimée ${(x.loss*100).toFixed(0)} %`))));
+        await saveAnalysis(report);status.textContent=`Partie analysée · ${Math.max(0,report.length-1)} coups · ${ENGINE_VERSION}`;
+      } else status.textContent='Analyse interrompue. Les positions déjà examinées restent dans ce rapport.';
+    }catch(e){status.textContent=e.message;}finally{runGameButton.disabled=false;progress.hidden=true;stopButton.hidden=true;aborter=null;}
+  });
+
+  const loadFen=h('button',{class:'btn ghost sm',type:'button',onclick:()=>{try{game=new Chess(fenInput.value.trim());positions=[game.fen()];moves=[];cursor=0;headers={};board.refresh();renderMoves();importStatus.textContent='Position FEN chargée.';cancelAnalysis();}catch(e){importStatus.textContent=`FEN invalide : ${e.message}`;}}},'Charger FEN');
+  const loadPgn=h('button',{class:'btn ghost sm',type:'button',onclick:()=>{try{const source=headers.Source;const sourceUrl=headers.URL;const result=parsePgn(pgnInput.value);headers={...result.headers,...(source?{Source:source,URL:sourceUrl}:{}),_pgn:pgnInput.value};positions=result.positions;moves=result.moves;cursor=moves.length;game=new Chess(positions[cursor]);fenInput.value=game.fen();board.refresh();renderMoves();cancelAnalysis();importStatus.textContent=`${moves.length} demi-coups importés.`;}catch(e){importStatus.textContent=`PGN invalide : ${e.message}`;}}},'Charger PGN');
+  const lichessUrl=h('input',{type:'url',placeholder:'https://lichess.org/abcdefgh','aria-label':'URL de partie Lichess'});
+  const importLichess=h('button',{class:'btn ghost sm',type:'button',onclick:async(e)=>{try{const url=new URL(lichessUrl.value);const id=url.pathname.split('/').filter(Boolean)[0];if(url.hostname!=='lichess.org'||! /^[A-Za-z0-9]{8}$/.test(id))throw new Error('Saisissez le lien d’une partie Lichess.');const response=await fetch(`https://lichess.org/game/export/${id}?clocks=false` ,{headers:{Accept:'application/x-chess-pgn'}});if(!response.ok)throw new Error(`Import Lichess refusé (${response.status}).`);pgnInput.value=await response.text();headers={Source:'Lichess',URL:url.href};loadPgn.click();}catch(err){importStatus.textContent=err.message;}}},'Importer');
+  const saveRow=h('div',{class:'row analysis-controls'},time,multipv,runButton,runGameButton,stopButton);
+  const left=h('section',{class:'panel analysis-board-panel'},board.element,h('div',{class:'analysis-nav'},h('button',{class:'btn ghost sm',type:'button',onclick:()=>{cursor=Math.max(0,cursor-1);game=new Chess(positions[cursor]);board.refresh();fenInput.value=game.fen();renderMoves();cancelAnalysis();}},'←'),h('span',`${cursor}/${moves.length}`),h('button',{class:'btn ghost sm',type:'button',onclick:()=>{cursor=Math.min(moves.length,cursor+1);game=new Chess(positions[cursor]);board.refresh();fenInput.value=game.fen();renderMoves();cancelAnalysis();}},'→')));
+  const right=h('aside',{class:'panel analysis-panel'},h('h2','Évaluation'),evalBox,status,saveRow,progress,lines,h('h3','Coups'),moveList);
+  const imports=h('details',{class:'panel analysis-import'},h('summary','Importer une position ou une partie'),h('label',{class:'field'},h('span','Position FEN'),fenInput,h('div',{class:'form-actions'},loadFen)),h('label',{class:'field'},h('span','Partie PGN'),pgnInput,h('div',{class:'form-actions'},loadPgn)),h('label',{class:'field'},h('span','Lien de partie Lichess'),lichessUrl,h('div',{class:'form-actions'},importLichess)),h('input',{type:'file',accept:'.pgn,.txt,text/plain',onchange:async(e)=>{const file=e.target.files?.[0];if(file){pgnInput.value=await file.text();importStatus.textContent=`${file.name} chargé.`;}}}),importStatus);
+  const grid=h('div',{class:'analysis-layout'},left,right);
+  root.append(grid,imports,h('p',{class:'dim small'},'Stockfish utilise un seul thread, une table de hachage de 32 Mo et un temps plafonné. Les évaluations sont des aides à l’étude et ne modifient aucun classement officiel.'));
+  if(state.user){
+    const history=h('section',{class:'academy-block analysis-history'},h('div',{class:'section-head'},h('h2','Analyses enregistrées')));const saved=h('div',{class:'grid cols-2'});history.append(saved);root.append(history);
+    try{
+      const rows=await q(db.from('chess_analyses').select('id,title,source,created_at,pgn,start_fen,analysis,engine_version').eq('user_id',state.user.id).order('created_at',{ascending:false}).limit(8));
+      saved.replaceChildren(...(rows.length?rows.map((item)=>h('article',{class:'panel analysis-saved-card'},h('span',{class:'academy-eyebrow'},item.source==='lichess'?'LICHESS':'LOCAL'),h('h3',item.title),h('p',{class:'dim small'},new Date(item.created_at).toLocaleString('fr-FR')),h('button',{class:'btn ghost sm',type:'button',onclick:()=>{try{if(item.pgn){const parsed=parsePgn(item.pgn);headers={...parsed.headers,_pgn:item.pgn};positions=parsed.positions;moves=parsed.moves;cursor=moves.length;}else{headers={};positions=[item.start_fen];moves=[];cursor=0;}game=new Chess(positions[cursor]);fenInput.value=game.fen();board.refresh();renderMoves();const stored=item.analysis||[];lines.replaceChildren(...stored.slice(0,4).map((part)=>part.bestmove?h('article',{class:'analysis-line'},h('strong',part.label||'Stockfish'),h('span',part.bestmove)):null).filter(Boolean));status.textContent=`Analyse restaurée · ${item.engine_version}`;}catch(err){status.textContent=err.message;}}},'Recharger'))):[h('div',{class:'panel'},'Vos analyses enregistrées apparaîtront ici.') ]));
+    }catch(e){saved.replaceChildren(errorBox(e));}
+  }
+  window.addEventListener('hashchange',()=>worker?.destroy(),{once:true});
+  return root;
+}

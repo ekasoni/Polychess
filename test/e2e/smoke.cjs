@@ -2,19 +2,19 @@
 const { chromium } = require('playwright');
 const http = require('node:http'); const fs = require('node:fs'); const path = require('node:path');
 const WEB = path.resolve(__dirname, '../../web');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(WEB, p); if (!f.startsWith(WEB) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PUBLIC = ['/', '/classements', '/joueurs', '/joueurs/00000000-0000-0000-0000-000000000001', '/tournois', '/tournois/t-1', '/tournois/t-3', '/actualites', '/actualites/ouverture-saison', '/galeries', '/galeries/1', '/recompenses', '/club', '/connexion'];
+const PUBLIC = ['/', '/classements', '/joueurs', '/joueurs/00000000-0000-0000-0000-000000000001', '/tournois', '/tournois/t-1', '/tournois/t-3', '/actualites', '/actualites/ouverture-saison', '/galeries', '/galeries/1', '/recompenses', '/club', '/connexion', '/academie', '/academie/videos', '/academie/parcours', '/academie/exercices', '/academie/lichess', '/academie/analyse', '/academie/entrainement', '/academie/parcours/tactique-essentielle'];
 const PLAYER = ['/mon-espace', '/mon-espace/comptes', '/mon-espace/tournois', '/mon-espace/notifications'];
-const ADMIN = ['/admin', '/admin/joueurs', '/admin/tournois', '/admin/tournois/1', '/admin/tournois/4', '/admin/anomalies', '/admin/recompenses', '/admin/synchronisation', '/admin/actualites', '/admin/galeries', '/admin/partenaires', '/admin/equipe', '/admin/a-propos', '/admin/parametres', '/admin/journal', '/admin/sauvegarde'];
+const ADMIN = ['/admin', '/admin/joueurs', '/admin/tournois', '/admin/tournois/1', '/admin/tournois/4', '/admin/anomalies', '/admin/recompenses', '/admin/synchronisation', '/admin/academie', '/admin/academie/cursus', '/admin/actualites', '/admin/galeries', '/admin/partenaires', '/admin/equipe', '/admin/a-propos', '/admin/parametres', '/admin/journal', '/admin/sauvegarde'];
 (async () => {
   await new Promise((r) => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch(); const failures = []; const shots = process.env.SHOTS;
-  for (const [role, routes, w] of [['anon', PUBLIC, 1280], ['player', PLAYER, 1280], ['admin', ADMIN, 1280], ['anon', ['/', '/tournois', '/classements'], 390]]) {
+  for (const [role, routes, w] of [['anon', PUBLIC, 1280], ['player', PLAYER, 1280], ['admin', ADMIN, 1280], ['anon', ['/', '/tournois', '/classements', '/academie/analyse', '/academie/entrainement'], 390]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: process.env.SCHEME ?? 'dark' });
     await ctx.addInitScript(`window.__MOCK_ROLE = ${JSON.stringify(role)};`);
     await ctx.route('**/*', async (route) => {

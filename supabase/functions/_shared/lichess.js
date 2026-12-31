@@ -12,6 +12,14 @@ export function createLichessConnector(client, { token = null } = {}) {
     platform: 'lichess',
     capabilities: { createTournament: !!token, readTournament: true, listClubTournaments: true },
 
+    async fetchOAuthAccount(accessToken) {
+      const token = String(accessToken ?? '').trim();
+      if (token.length < 20 || token.length > 4096) throw new ExternalForbidden('lichess : jeton OAuth invalide', { platform: 'lichess' });
+      const account = await client.json('/api/account', { headers: { Authorization: `Bearer ${token}` } });
+      if (!account?.id || !account?.username) throw new ExternalBadData('lichess : compte OAuth incomplet', { platform: 'lichess' });
+      return { uid: String(account.id), username: String(account.username) };
+    },
+
     async fetchProfile(username) {
       const p = await client.json(`/api/user/${u(username)}`);
       if (!p || typeof p !== 'object' || !p.id) throw new ExternalBadData('lichess : profil incomplet', { platform: 'lichess' });
