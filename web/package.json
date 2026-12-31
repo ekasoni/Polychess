@@ -1,0 +1,12 @@
+{
+  "name": "polychess-web",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Static PolyChess interface and browser chess engine assets",
+  "scripts": {
+    "postinstall": "node ../scripts/fetch-web-engines.mjs"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
+  }
+}

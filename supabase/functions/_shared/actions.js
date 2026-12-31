@@ -31,6 +31,15 @@ export async function playerAction({ action, params = {}, userId }, { store, con
     return acc;
   };
 
+  if (action === 'link_lichess_oauth') {
+    const accessToken = String(params.accessToken ?? '').trim();
+    need(accessToken.length >= 20 && accessToken.length <= 4096, 'Jeton Lichess manquant ou invalide.');
+    need(typeof connectors.lichess?.fetchOAuthAccount === 'function', 'L’association OAuth Lichess n’est pas disponible.');
+    // Le jeton est utilisé pour valider l’identité, puis il est oublié par l’API PolyChess.
+    const profile = await connectors.lichess.fetchOAuthAccount(accessToken);
+    return store.rpc('account_link_oauth', { p_player: player.id, p_username: profile.username, p_uid: profile.uid });
+  }
+
   if (action === 'link') {
     need(PLATFORMS.includes(params.platform), 'Plateforme inconnue.');
     const username = String(params.username ?? '').trim();

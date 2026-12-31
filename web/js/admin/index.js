@@ -9,6 +9,7 @@ export const adminRoutes = [
   { path: '/admin/recompenses',    title: 'Récompenses',     group: 'Compétition', load: () => import('./awards.js') },
   { path: '/admin/synchronisation', title: 'Synchronisation', group: 'Compétition', load: () => import('./sync.js') },
   { path: '/admin/academie', title: 'Académie', group: 'Contenu pédagogique', load: () => import('./academy.js') },
+  { path: '/admin/academie/cursus', title: 'Cours et exercices', group: 'Contenu pédagogique', load: () => import('./academy-curriculum.js') },
   { path: '/admin/actualites',     title: 'Actualités',      group: 'Contenu du site', load: () => import('./news.js') },
   { path: '/admin/galeries',       title: 'Galeries',        group: 'Contenu du site', load: () => import('./galleries.js') },
   { path: '/admin/partenaires',    title: 'Partenaires',     group: 'Contenu du site', load: () => import('./sponsors.js') },

@@ -27,10 +27,19 @@ export default async function academy(){
     const welcome=h('section',{class:'academy-welcome panel'},h('div',{},h('span',{class:'academy-eyebrow'},'PROGRESSER À SON RYTHME'),h('h2','La pratique commence par la compréhension.'),h('p','Des cours vidéo, des parcours structurés et des ressources pour travailler chaque aspect du jeu.')),
       h('a',{class:'btn',href:'#/academie/videos'},'Explorer les vidéos'));
     root.append(welcome);
+    if(state.user){
+      try{
+        const profile=await q(db.from('learning_profiles').select('xp,learning_level,training_streak').eq('user_id',state.user.id).maybeSingle());
+        if(profile) root.append(h('section',{class:'panel academy-progress'},h('span',{class:'academy-eyebrow'},'PROGRESSION PÉDAGOGIQUE'),h('div',{class:'row'},h('strong',`Niveau ${profile.learning_level}`),h('strong',`${profile.xp} XP`),h('span',`${profile.training_streak} jour(s) de série`)),h('p',{class:'dim small'},'Les XP mesurent les activités d’apprentissage. Ils sont distincts de votre Elo échiquéen.')));
+      }catch{/* Les autres contenus restent accessibles si la migration de progression n’est pas encore appliquée. */}
+    }
     const quick=h('div',{class:'academy-quick grid cols-3'},
       ...[['Apprendre','Des parcours et des leçons structurés.','/academie/parcours'],
-        ['S’entraîner','Travaillez vos thèmes et vos positions.','/academie/exercices'],
-        ['Explorer','Vidéos et ressources échiquéennes.','/academie/videos']].map(([t,d,u])=>h('a',{class:'panel academy-quick-card',href:'#'+u},h('span',{class:'academy-eyebrow'},'ACADÉMIE'),h('h3',t),h('p',d),h('span',{class:'academy-arrow'},'Découvrir →'))));
+        ['Exercices','Résolvez des positions vérifiées.','/academie/exercices'],
+        ['Analyse Stockfish','Importez un PGN ou une position.','/academie/analyse'],
+        ['Lichess','Puzzles, études et ouvertures.','/academie/lichess'],
+        ['Jouer contre Stockfish','Une partie locale, sans classement Elo.','/academie/entrainement'],
+        ['Vidéothèque','Cours intégrés et progression vidéo.','/academie/videos']].map(([t,d,u])=>h('a',{class:'panel academy-quick-card',href:'#'+u},h('span',{class:'academy-eyebrow'},'ACADÉMIE'),h('h3',t),h('p',d),h('span',{class:'academy-arrow'},'Découvrir →'))));
     root.append(quick);
     const catSection=h('section',{class:'academy-block'},h('div',{class:'section-head'},h('h2','Explorer par thème')));
     const catGrid=h('div',{class:'academy-categories'});

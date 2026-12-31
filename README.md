@@ -77,3 +77,23 @@ Sauvegardes et `install.php` n'étant plus exposés, mots de passe gérés par S
 ## Académie PolyChess
 
 La branche d’intégration ajoute une vidéothèque de cours YouTube, des parcours pédagogiques, une administration des vidéos et une base de progression protégée par RLS. Les ressources sont publiées par un administrateur; les progrès et favoris sont privés à leur membre. Les modules Lichess et Stockfish complètent ce socle.
+
+
+## Intégration Lichess et Stockfish
+
+- L’association Lichess utilise OAuth 2.0 Authorization Code avec PKCE S256. L’API PolyChess valide l’identité via `/api/account`; elle stocke seulement l’identifiant et le nom Lichess dans le compte externe. Le jeton d’accès est gardé dans `sessionStorage` pendant la session et peut être révoqué depuis l’Académie.
+- L’Académie propose le puzzle quotidien officiel Lichess, l’explorateur des parties de maîtres, l’affichage des études Lichess et la création d’une étude non répertoriée. Les études collaboratives et leurs commentaires restent hébergés par Lichess.
+- Le laboratoire importe un PGN local ou une partie Lichess, charge une position FEN, permet de parcourir et jouer des coups légaux, lance Stockfish à la demande, affiche plusieurs variantes, classe les pertes de chances et sauvegarde les rapports dans Supabase.
+- Le mode « Jouer contre Stockfish » utilise le réglage de force interne du moteur; ses niveaux ne sont pas présentés comme des cotes Elo.
+- Les positions d’exercices sont jouables. Le serveur vérifie chaque coup à partir de la solution privée en base. Les XP, niveaux pédagogiques, badges et séries quotidiennes sont séparés de l’Elo.
+- L’administration `/admin/academie/cursus` crée et publie les parcours, leçons et exercices; les variantes d’exercice sont vérifiées légalement par `chess.js`.
+
+### Installation du moteur et licences
+
+Les dépendances `chess.js@1.4.0` et le moteur Stockfish.js 18.0.8 lite single-thread sont épinglés. Le script `scripts/fetch-web-engines.mjs` télécharge le couple JavaScript/WASM à l’installation, vérifie ses empreintes SHA-256, puis le copie dans `web/assets/stockfish`. Le moteur n’utilise qu’un thread, une table de hachage de 32 Mo et des recherches à durée plafonnée. Une connexion est nécessaire pendant l’installation ou le build initial; après téléchargement, le cache navigateur peut servir les ressources.
+
+Le binaire est distribué sous GPL-3.0. Le dossier généré `web/assets/stockfish` inclut `COPYING.txt` et `SOURCE.txt`, avec les sources correspondantes de Stockfish.js 18.0.8 et Stockfish 18. La bibliothèque `chess.js` est sous BSD-2-Clause et son avis est copié à l’installation. Les fichiers générés sont ignorés par Git mais présents dans les builds Vercel déclenchés depuis la racine ou le dossier `web`.
+
+Aucun secret Lichess n’est requis pour l’OAuth utilisateur. Le jeton d’administration `LICHESS_TOKEN` existant reste uniquement nécessaire aux fonctions existantes de création d’arènes Lichess.
+
+La migration `20261231000001_lichess_stockfish_academy.sql` doit être appliquée à Supabase avant d’utiliser la liaison OAuth vérifiée, les tentatives d’exercice, la progression et l’historique d’analyse.

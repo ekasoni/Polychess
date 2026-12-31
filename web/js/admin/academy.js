@@ -12,7 +12,7 @@ function youtubeId(input){
 const LEVELS=[['beginner','Débutant'],['intermediate','Intermédiaire'],['advanced','Avancé'],['expert','Expert']];
 export default async function adminAcademy(){
  const root=h('div',{class:'admin-page academy-admin'});
- root.append(h('header',{class:'page-head'},h('h1','Académie · Vidéothèque'),h('p','Ajoutez et gérez les vidéos pédagogiques intégrées à PolyChess.')));
+ root.append(h('header',{class:'page-head'},h('h1','Académie · Vidéothèque'),h('p','Ajoutez et gérez les vidéos pédagogiques intégrées à PolyChess.'),h('a',{class:'btn ghost',href:'#/admin/academie/cursus'},'Gérer les cours et exercices')));
  const form=h('form',{class:'panel academy-admin-form'});
  const title=h('input',{required:true,maxLength:180,placeholder:'Ex. Comprendre les fourchettes'});
  const url=h('input',{required:true,type:'url',placeholder:'https://www.youtube.com/watch?v=…'});
