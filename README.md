@@ -72,3 +72,8 @@ npm run test:e2e    # parcourt 37 écrans dans Chromium avec un faux Supabase (n
 ## Ce qui change par rapport à l'ancien site
 
 Sauvegardes et `install.php` n'étant plus exposés, mots de passe gérés par Supabase Auth (plus de compte MySQL `root`), envoi d'images vérifié (type réel, taille, réduction) et limité aux administrateurs, droits par table (RLS) au lieu de pages protégées une à une, journal d'audit non modifiable, et plus aucune requête SQL construite à la main.
+
+
+## Académie PolyChess
+
+La branche d’intégration ajoute une vidéothèque de cours YouTube, des parcours pédagogiques, une administration des vidéos et une base de progression protégée par RLS. Les ressources sont publiées par un administrateur; les progrès et favoris sont privés à leur membre. Les modules Lichess et Stockfish complètent ce socle.

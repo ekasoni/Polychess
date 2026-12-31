@@ -19,6 +19,11 @@ const P = (file) => () => import(`./pages/${file}.js`);
   { path: '/galeries/:id', title: 'Galerie', load: P('gallery') },
   { path: '/recompenses', title: 'Récompenses', load: P('awards') },
   { path: '/club', title: 'Le club', load: P('about') },
+  { path: '/academie', title: 'Académie', load: P('academy') },
+  { path: '/academie/videos', title: 'Vidéothèque', load: P('videos') },
+  { path: '/academie/videos/:id', title: 'Cours vidéo', load: P('video') },
+  { path: '/academie/parcours', title: 'Parcours pédagogiques', load: P('paths') },
+  { path: '/academie/exercices', title: 'Exercices', load: P('exercises') },
 ].forEach(addRoute);
 playerRoutes.forEach(addRoute);
 
@@ -37,6 +42,7 @@ const NAV = [
   { path: '/', label: 'Accueil' },
   { href: 'https://lichess.org/', label: 'Jouer', external: true },
   { path: '/tournois', label: 'Compétition' },
+  { path: '/academie', label: 'Académie' },
   { href: 'https://lichess.org/learn', label: 'Apprendre', external: true },
   { path: '/club', label: 'Communauté' },
   { path: '/mon-espace', label: 'Profil', profile: true },
