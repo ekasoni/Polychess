@@ -52,3 +52,20 @@
 .analysis-move-review.review-inaccuracy{border-left-color:#eab308}
 .analysis-move-review.review-mistake{border-left-color:#f97316}
 .analysis-move-review.review-blunder{border-left-color:#dc4545}
+
+
+/* Rapport enrichi : courbe d'évaluation, distribution et moments clés. */
+.analysis-report-overview{display:grid;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.analysis-report-overview h3,.analysis-report-overview p{margin:0}
+.analysis-graph-block{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--slate)}
+.analysis-graph-heading,.analysis-graph-axis{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.analysis-graph-heading span,.analysis-graph-axis{font-size:.72rem;color:var(--dim)}
+.analysis-graph{position:relative;height:116px;overflow:hidden;border-radius:5px;background:linear-gradient(to top,rgba(255,255,255,.07) 49.5%,var(--line) 50%,rgba(255,255,255,.07) 50.5%),linear-gradient(90deg,#171717 0 50%,#eee 50% 100%)}
+.analysis-graph:after{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px dashed #8b8b8b;opacity:.8}
+.analysis-graph-point{position:absolute;z-index:1;width:7px;height:7px;transform:translate(-50%,50%);border:1px solid var(--gold);border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px #0005}
+.analysis-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.analysis-category-card{display:grid;gap:3px;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--slate)}
+.analysis-category-card span{font-size:.72rem;color:var(--dim)}
+.analysis-category-card strong{font-size:1.2rem;font-variant-numeric:tabular-nums}
+.analysis-best-alternative{color:var(--gold)!important;font-weight:600}
+@media(max-width:390px){.analysis-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
