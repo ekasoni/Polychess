@@ -75,14 +75,25 @@ export default async function analysisPage() {
         const result=await worker.analyze(positions[i],{milliseconds:Math.max(250,Math.min(Number(time.value),700)),multiPV:1,signal,onInfo:(info)=>{status.textContent=`Analyse ${i}/${moves.length} · profondeur ${info.depth}`;}});
         if(result.cancelled)break;
         const raw=scoreToCentipawns(result.lines[0]?.score);const turn=new Chess(positions[i]).turn();const whiteCp=raw===null?null:(turn==='w'?raw:-raw);
-        if(i>0&&prior&&whiteCp!==null&&prior.whiteCp!==null){const check=classifyMove(prior.whiteCp,whiteCp,moves[i-1].color);report.push({ply:i,san:moves[i-1].san,fen:positions[i],whiteCp,bestmove:result.bestmove,...check});}
+        if(i>0&&prior&&whiteCp!==null&&prior.whiteCp!==null){const check=classifyMove(prior.whiteCp,whiteCp,moves[i-1].color);report.push({ply:i,san:moves[i-1].san,uci:moves[i-1].uci,color:moves[i-1].color,fen:positions[i],whiteCp,bestmove:prior.bestmove,...classifyMove(prior.whiteCp,whiteCp,moves[i-1].color,prior.bestmove,moves[i-1].uci)});}
         else report.push({ply:i,fen:positions[i],whiteCp,bestmove:result.bestmove});
-        prior={whiteCp};progress.value=i+1;
+        prior={whiteCp,bestmove:result.bestmove};progress.value=i+1;
       }
       if(!signal.aborted){
-        lastAnalysis={game:gameName(headers),engine:ENGINE_VERSION,moves:report,summary:{blunders:report.filter(x=>x.label==='Gaffe').length,errors:report.filter(x=>x.label==='Erreur').length,inaccuracies:report.filter(x=>x.label==='Imprécision').length}};
-        lines.replaceChildren(h('div',{class:'analysis-report'},h('strong','Rapport de partie'),h('span',`${lastAnalysis.summary.blunders} gaffe(s) · ${lastAnalysis.summary.errors} erreur(s) · ${lastAnalysis.summary.inaccuracies} imprécision(s)`),...report.filter(x=>x.label&&x.label!=='Bon coup').slice(0,8).map(x=>h('p',`${x.ply}. ${x.san} · ${x.label} · perte estimée ${(x.loss*100).toFixed(0)} %`))));
-        await saveAnalysis(report);status.textContent=`Partie analysée · ${Math.max(0,report.length-1)} coups · ${ENGINE_VERSION}`;
+        const judged=report.filter(x=>Number.isFinite(x.accuracy));
+        const average=(color)=>{const own=judged.filter(x=>x.color===color);return own.length?own.reduce((sum,x)=>sum+x.accuracy,0)/own.length:null;};
+        lastAnalysis={game:gameName(headers),engine:ENGINE_VERSION,moves:report,summary:{whiteAccuracy:average('w'),blackAccuracy:average('b'),blunders:report.filter(x=>x.label==='Gaffe').length,errors:report.filter(x=>x.label==='Erreur').length,inaccuracies:report.filter(x=>x.label==='Imprécision').length}};
+        const pct=value=>value===null?'—':`${value.toFixed(1)} %`;
+        lines.replaceChildren(h('div',{class:'analysis-report'},
+          h('strong','Précision de la partie'),
+          h('div',{class:'analysis-accuracy-grid'},
+            h('div',{class:'analysis-accuracy-card'},h('span','Blancs'),h('strong',pct(lastAnalysis.summary.whiteAccuracy))),
+            h('div',{class:'analysis-accuracy-card'},h('span','Noirs'),h('strong',pct(lastAnalysis.summary.blackAccuracy)))),
+          h('span',`${lastAnalysis.summary.blunders} gaffe(s) · ${lastAnalysis.summary.errors} erreur(s) · ${lastAnalysis.summary.inaccuracies} imprécision(s)`),
+          ...judged.map(x=>h('article',{class:`analysis-move-review review-${x.label==='Gaffe'?'blunder':x.label==='Erreur'?'mistake':x.label==='Imprécision'?'inaccuracy':x.label==='Meilleur coup'?'best':'good'}`},
+            h('div',{class:'analysis-review-heading'},h('strong',`${Math.ceil(x.ply/2)}${x.color==='w'?'.':'…'} ${x.san}`),h('span',x.label),h('b',pct(x.accuracy))),
+            h('p',x.label==='Meilleur coup'?'Le coup joué correspond au meilleur choix de Stockfish.':x.label==='Excellent'?'Très faible perte d’évaluation : coup précis.':x.label==='Bon coup'?'Le coup conserve l’essentiel de l’avantage ou de l’équilibre.':x.label==='Imprécision'?'Un meilleur coup permettait de conserver davantage de chances.':x.label==='Erreur'?'Le coup dégrade nettement la position.':'Gaffe : le coup fait perdre une part importante de l’évaluation.')))));
+        await saveAnalysis(report);status.textContent=`Partie analysée · ${judged.length} coups évalués · ${ENGINE_VERSION}`;
       } else status.textContent='Analyse interrompue. Les positions déjà examinées restent dans ce rapport.';
     }catch(e){status.textContent=e.message;}finally{runGameButton.disabled=false;progress.hidden=true;stopButton.hidden=true;aborter=null;}
   });
