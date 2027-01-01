@@ -1,6 +1,6 @@
 // Cache limité aux ressources statiques ; les données Supabase restent toujours en réseau.
-const CACHE = 'polychess-v11';
-const SHELL = ['./', 'index.html', 'css/app.css', 'css/player.css', 'css/admin.css', 'css/polish.css', 'css/academy.css', 'css/chess.css', 'js/intro.js', 'assets/logo-polychess.png?v=2', 'assets/hero-background.jpg', 'assets/favicon.png',
+const CACHE = 'polychess-v11-echiquier';
+const SHELL = ['./', 'index.html', 'css/app.css', 'css/player.css', 'css/admin.css', 'css/polish.css', 'css/academy.css', 'css/chess.css', 'css/theme.css', 'js/palette.js', 'js/intro.js', 'assets/logo-polychess.png?v=2', 'assets/hero-background.jpg', 'assets/favicon.png',
   'assets/club-carousel/slide-1.webp', 'assets/club-carousel/slide-2.webp', 'assets/club-carousel/slide-3.webp',
   'assets/club-carousel/slide-4.webp', 'assets/club-carousel/slide-5.webp', 'assets/club-carousel/slide-6.webp'];
 

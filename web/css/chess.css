@@ -8,3 +8,11 @@
 @media(max-width:700px){.puzzle-controls{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}.puzzle-controls .btn{width:100%;white-space:normal}.puzzle-panel{grid-template-columns:1fr}.puzzle-copy{order:-1}.puzzle-board-host{width:min(100%,440px)}}
 @media(max-width:380px){.puzzle-controls{grid-template-columns:1fr}.puzzle-controls .field{grid-column:auto}}
 .puzzle-promotion{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--slate) 42%,var(--coal))}.puzzle-promotion summary{color:var(--gold);cursor:pointer;font-size:.86rem;font-weight:650}.puzzle-promotion .field{display:grid;gap:6px;margin-top:10px;color:var(--dim);font-size:.8rem}.puzzle-promotion select{width:100%;min-height:40px;padding:7px 9px}
+
+/* Huit rangées toujours égales, cases texturées et pièces dessinées. */
+.chess-board { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(8,minmax(0,1fr)); aspect-ratio:1; }
+.chess-board .chess-square { position:relative; min-width:0; min-height:0; padding:0; aspect-ratio:auto; }
+.chess-board .chess-square.light { background-color:#eddfb6; }
+.chess-board .chess-square.dark { background-color:#8c8c90; }
+.chess-board .chess-square.light, .chess-board .chess-square.dark { background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.13) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px); }
+.chess-board svg.chess-piece { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }

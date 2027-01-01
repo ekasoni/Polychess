@@ -1,6 +1,16 @@
 import { h } from './ui.js';
 
-const symbols = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' };
+const NS = 'http://www.w3.org/2000/svg';
+function pieceIcon(piece) {
+  const svg = document.createElementNS(NS, 'svg');
+  const use = document.createElementNS(NS, 'use');
+  svg.setAttribute('viewBox', '0 0 40 40');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'chess-piece');
+  use.setAttribute('href', `assets/vendor/pieces.svg#${piece.color}${piece.type}`);
+  svg.append(use);
+  return svg;
+}
 const names = { k:'roi', q:'dame', r:'tour', b:'fou', n:'cavalier', p:'pion' };
 const arrowKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
@@ -68,7 +78,7 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
           }
           render();
         },
-      }, piece ? h('span', { class: `chess-piece ${piece.color === 'w' ? 'white-piece' : 'black-piece'}` }, symbols[piece.color + piece.type]) : null);
+      }, piece ? pieceIcon(piece) : null);
       return button;
     })));
 

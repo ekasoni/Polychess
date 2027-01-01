@@ -1,7 +1,8 @@
+import { playlists } from '../playlists.js';
 import { db, q } from '../api.js';
 import { h, emptyState, loading, errorBox } from '../ui.js';
 const LEVEL={beginner:'Débutant',intermediate:'Intermédiaire',advanced:'Avancé',expert:'Expert'};
-export default async function videos({query}){
+async function videosPage({query}){
  const root=h('div',{class:'wrap section academy-page'});
  root.append(h('header',{class:'page-head'},h('span',{class:'academy-kicker'},'ACADÉMIE POLYCHESS'),h('h1','Vidéothèque'),h('p','Des cours vidéo sélectionnés pour progresser à chaque étape.')),
  h('nav',{class:'academy-tabs'},h('a',{href:'#/academie'},'Académie'),h('a',{href:'#/academie/videos','aria-current':'page'},'Vidéothèque'),h('a',{href:'#/academie/parcours'},'Parcours'),h('a',{href:'#/academie/exercices'},'Exercices')));
@@ -25,4 +26,10 @@ export default async function videos({query}){
   root.append(h('div',{class:'academy-filters'},search,category,level),count,grid);render();
  }catch(e){root.lastChild.replaceWith(errorBox(e));}
  return root;
+}
+
+export default async function videos(context){
+  const page = await videosPage(context);
+  page.append(playlists());
+  return page;
 }
