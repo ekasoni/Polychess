@@ -2,11 +2,11 @@ import { validateFen } from './analysis-model.js';
 
 export function parseUciInfo(line) {
   if (!line.startsWith('info ')) return null;
-  const depth = Number(line.match(/\\bdepth (\\d+)/)?.[1] ?? 0);
-  const multipv = Number(line.match(/\\bmultipv (\\d+)/)?.[1] ?? 1);
-  const cp = line.match(/\\bscore cp (-?\\d+)/);
-  const mate = line.match(/\\bscore mate (-?\\d+)/);
-  const pv = line.match(/\\bpv (.+)$/)?.[1]?.trim().split(/\\s+/) ?? [];
+  const depth = Number(line.match(/\bdepth (\d+)/)?.[1] ?? 0);
+  const multipv = Number(line.match(/\bmultipv (\d+)/)?.[1] ?? 1);
+  const cp = line.match(/\bscore cp (-?\d+)/);
+  const mate = line.match(/\bscore mate (-?\d+)/);
+  const pv = line.match(/\bpv (.+)$/)?.[1]?.trim().split(/\s+/) ?? [];
   if (!depth || (!cp && !mate)) return null;
   return { depth, multipv, score: cp ? { type: 'cp', value: Number(cp[1]) } : { type: 'mate', value: Number(mate[1]) }, pv };
 }
@@ -59,7 +59,7 @@ export class StockfishClient {
       clearTimeout(active.timer);
       clearTimeout(active.hardTimer);
       active.signal?.removeEventListener('abort', active.abort);
-      active.resolve({ bestmove: line.split(/\\s+/)[1], lines: [...active.lines.values()].sort((a, b) => a.multipv - b.multipv), cancelled: !!active.cancelled });
+      active.resolve({ bestmove: line.split(/\s+/)[1], lines: [...active.lines.values()].sort((a, b) => a.multipv - b.multipv), cancelled: !!active.cancelled });
       active.onDone?.();
     }
   }
