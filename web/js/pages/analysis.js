@@ -56,6 +56,7 @@ export default async function analysisPage() {
       worker ||= new StockfishClient();
       const result=await worker.analyze(game.fen(),{milliseconds:Number(time.value),multiPV:Number(multipv.value),signal:aborter.signal,onInfo:(line)=>{if(line.multipv===1){updateEvaluation(line.score);status.textContent=`Profondeur ${line.depth} · ${ENGINE_VERSION}`;}}});
       if(result.cancelled)return;
+      if(result.lines[0]?.score)updateEvaluation(result.lines[0].score);
       lines.replaceChildren(...result.lines.map((line)=>h('article',{class:'analysis-line'},h('strong',`#${line.multipv} · ${prettyScore(line.score)}`),h('span',line.pv.join(' ')))));
       lastAnalysis={fen:game.fen(),bestmove:result.bestmove,lines:result.lines,at:new Date().toISOString()};await saveAnalysis([lastAnalysis]);
       status.textContent=`Analyse terminée · ${ENGINE_VERSION} · 1 thread`;
