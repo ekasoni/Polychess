@@ -32,16 +32,25 @@ export function cpToExpectedScore(cp) {
   return 1 / (1 + 10 ** (-bounded / 400));
 }
 
-/** Décrit la perte de chances du joueur sans assimiler les centipions à un jugement universel. */
-export function classifyMove(beforeWhiteCp, afterWhiteCp, mover) {
+/** Estimation de précision inspirée des modèles publics d'analyse par perte en centipions. */
+export function moveAccuracy(cpLoss) {
+  const loss = Math.max(0, Number(cpLoss) || 0);
+  return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss / 10) - 3.1669));
+}
+
+/** Classe un coup selon la perte d'évaluation du point de vue du joueur. */
+export function classifyMove(beforeWhiteCp, afterWhiteCp, mover, bestMove = null, playedMove = null) {
   const sign = mover === 'w' ? 1 : -1;
-  const before = cpToExpectedScore(beforeWhiteCp * sign);
-  const after = cpToExpectedScore(afterWhiteCp * sign);
-  const loss = Math.max(0, before - after);
-  if (loss >= 0.4) return { label: 'Gaffe', loss };
-  if (loss >= 0.22) return { label: 'Erreur', loss };
-  if (loss >= 0.1) return { label: 'Imprécision', loss };
-  return { label: loss < 0.035 ? 'Bon coup' : 'À revoir', loss };
+  const cpLoss = Math.max(0, (Number(beforeWhiteCp) - Number(afterWhiteCp)) * sign);
+  const accuracy = moveAccuracy(cpLoss);
+  let label;
+  if (bestMove && playedMove && bestMove === playedMove) label = 'Meilleur coup';
+  else if (cpLoss <= 10) label = 'Excellent';
+  else if (cpLoss <= 30) label = 'Bon coup';
+  else if (cpLoss <= 80) label = 'Imprécision';
+  else if (cpLoss <= 200) label = 'Erreur';
+  else label = 'Gaffe';
+  return { label, cpLoss, accuracy, loss: 1 - accuracy / 100 };
 }
 
 export function scoreToCentipawns(score) {
