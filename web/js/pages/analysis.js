@@ -75,7 +75,7 @@ export default async function analysisPage() {
         const result=await worker.analyze(positions[i],{milliseconds:Math.max(250,Math.min(Number(time.value),700)),multiPV:1,signal,onInfo:(info)=>{status.textContent=`Analyse ${i}/${moves.length} · profondeur ${info.depth}`;}});
         if(result.cancelled)break;
         const raw=scoreToCentipawns(result.lines[0]?.score);const turn=new Chess(positions[i]).turn();const whiteCp=raw===null?null:(turn==='w'?raw:-raw);
-        if(i>0&&prior&&whiteCp!==null&&prior.whiteCp!==null){const check=classifyMove(prior.whiteCp,whiteCp,moves[i-1].color);report.push({ply:i,san:moves[i-1].san,uci:moves[i-1].uci,color:moves[i-1].color,fen:positions[i],whiteCp,bestmove:prior.bestmove,...classifyMove(prior.whiteCp,whiteCp,moves[i-1].color,prior.bestmove,moves[i-1].uci)});}
+        if(i>0&&prior&&whiteCp!==null&&prior.whiteCp!==null){report.push({ply:i,san:moves[i-1].san,uci:moves[i-1].uci,color:moves[i-1].color,fen:positions[i],whiteCp,bestmove:prior.bestmove,...classifyMove(prior.whiteCp,whiteCp,moves[i-1].color,prior.bestmove,moves[i-1].uci)});}
         else report.push({ply:i,fen:positions[i],whiteCp,bestmove:result.bestmove});
         prior={whiteCp,bestmove:result.bestmove};progress.value=i+1;
       }
