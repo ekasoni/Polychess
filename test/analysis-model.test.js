@@ -30,7 +30,10 @@ test('FEN validation rejects malformed positions and normalizes valid ones',()=>
 });
 
 test('move classification is based on chance loss from the mover perspective',()=>{
-  assert.equal(classifyMove(0,0,'w').label,'Bon coup');
+  assert.equal(classifyMove(0,0,'w').label,'Excellent');
+  assert.equal(classifyMove(0,0,'w','e2e4','e2e4').label,'Meilleur coup');
+  assert.equal(classifyMove(0,-25,'w').label,'Bon coup');
+  assert.ok(classifyMove(0,-25,'w').accuracy>80);
   assert.equal(classifyMove(500,-500,'w').label,'Gaffe');
   assert.equal(classifyMove(-500,500,'b').label,'Gaffe');
 });
