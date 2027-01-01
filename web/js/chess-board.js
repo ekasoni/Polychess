@@ -1,18 +1,23 @@
 import { h } from './ui.js';
 
-const NS = 'http://www.w3.org/2000/svg';
-function pieceIcon(piece) {
-  const svg = document.createElementNS(NS, 'svg');
-  const use = document.createElementNS(NS, 'use');
-  svg.setAttribute('viewBox', '0 0 40 40');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', 'chess-piece');
-  use.setAttribute('href', `assets/vendor/pieces.svg#${piece.color}${piece.type}`);
-  svg.append(use);
-  return svg;
-}
+const PIECES = {
+  wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
+  bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟',
+};
 const names = { k:'roi', q:'dame', r:'tour', b:'fou', n:'cavalier', p:'pion' };
 const arrowKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+/** Unicode chess symbols are bundled in the browser font stack: no missing SVG sprite dependency. */
+export function pieceGlyph(piece) {
+  return PIECES[`${piece.color}${piece.type}`] ?? '';
+}
+
+function pieceIcon(piece) {
+  return h('span', {
+    class: `chess-piece ${piece.color === 'w' ? 'white-piece' : 'black-piece'}`,
+    'aria-hidden': 'true',
+  }, pieceGlyph(piece));
+}
 
 export function createChessBoard({ getGame, onMove = () => {}, flipped = false, interactive = true, getPromotion = () => 'q' } = {}) {
   let selected = null;
