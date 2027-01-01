@@ -22,3 +22,16 @@
 .chess-square .white-piece{color:#fffdf5;text-shadow:0 2px 2px #30251b,0 0 1px #21180f}
 .chess-square .black-piece{color:#171717;text-shadow:0 1px 1px #fff5}
 .chess-board .chess-square.legal:has(.chess-piece):after{z-index:2;pointer-events:none}
+
+
+/* Barre d'évaluation verticale, dans l'esprit des interfaces d'analyse modernes. */
+.analysis-board-stage{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:stretch;gap:10px;width:min(100%,680px)}
+.analysis-board-stage>.chess-board{width:100%;min-width:0}
+.analysis-eval-bar{position:relative;display:flex;align-items:flex-end;justify-content:center;min-height:0;overflow:hidden;border:1px solid #242424;border-radius:5px;background:#292929;box-shadow:inset 0 0 5px #0008}
+.analysis-eval-white{position:absolute;bottom:0;left:0;width:100%;height:50%;background:linear-gradient(180deg,#fff 0%,#e8e8e8 100%);transition:height .35s ease}
+.analysis-eval-bar:after{content:' ';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0002,transparent 45%,#0001)}
+.analysis-panel .analysis-eval{font-size:clamp(1.7rem,3vw,2.35rem);font-variant-numeric:tabular-nums}
+.analysis-panel .analysis-eval.is-positive{color:var(--bone)}
+.analysis-panel .analysis-eval:not(.is-positive){color:var(--dim)}
+@media(max-width:760px){.analysis-board-stage{width:100%;grid-template-columns:25px minmax(0,1fr);gap:7px}.analysis-eval-bar{border-radius:3px}}
+@media(prefers-reduced-motion:reduce){.analysis-eval-white{transition:none}}
