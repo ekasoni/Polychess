@@ -27,6 +27,7 @@ const P = (file) => () => import(`./pages/${file}.js`);
   { path: '/academie/exercices', title: 'Exercices', load: P('exercises') },
   { path: '/academie/parcours/:slug', title: 'Parcours', load: P('path-detail') },
   { path: '/academie/exercices/:id', title: 'Exercice', guard: 'auth', load: P('exercise') },
+  { path: '/academie/puzzles', title: 'Puzzles Lichess', load: P('puzzles') },
   { path: '/academie/lichess', title: 'Lichess', load: P('lichess') },
   { path: '/academie/analyse', title: 'Analyse', load: P('analysis') },
   { path: '/academie/entrainement', title: 'Jouer contre Stockfish', load: P('engine-game') },

@@ -28,7 +28,7 @@ export default async function adminAcademy(){
  const list=h('div',{class:'stack'});
  root.append(form,h('div',{class:'section-head'},h('h2','Vidéos enregistrées')),list);
  async function refresh(){
-  const [cats,rows]=await Promise.all([q(db.from('video_categories').select('id,name').order('sort_order')),q(db.from('educational_videos').select('id,title,youtube_video_id,description,channel_title,category_id,level,is_published,created_at,video_categories(name)').order('created_at',{ascending:false})]);
+  const [cats,rows]=await Promise.all([q(db.from('video_categories').select('id,name').order('sort_order')),q(db.from('educational_videos').select('id,title,youtube_video_id,description,channel_title,category_id,level,is_published,created_at,video_categories(name)').order('created_at',{ascending:false}))]);
   category.replaceChildren(...cats.map(c=>h('option',{value:c.id},c.name)));
   list.replaceChildren(...(rows.length?rows.map(v=>{
    const edit=h('button',{class:'btn ghost sm',type:'button'},'Modifier');

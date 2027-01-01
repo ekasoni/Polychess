@@ -12,6 +12,7 @@ export default async function academy(){
     h('h1','Académie'),h('p','Apprenez, entraînez-vous et approfondissez votre compréhension du jeu.')));
   const tabs=h('nav',{class:'academy-tabs','aria-label':'Espaces de l’Académie'},
     h('a',{href:'#/academie','aria-current':'page'},'Vue d’ensemble'),
+    h('a',{href:'#/academie/puzzles'},'Puzzles'),
     h('a',{href:'#/academie/videos'},'Vidéothèque'),
     h('a',{href:'#/academie/parcours'},'Parcours'),
     h('a',{href:'#/academie/exercices'},'Exercices'));
@@ -36,6 +37,7 @@ export default async function academy(){
     const quick=h('div',{class:'academy-quick grid cols-3'},
       ...[['Apprendre','Des parcours et des leçons structurés.','/academie/parcours'],
         ['Exercices','Résolvez des positions vérifiées.','/academie/exercices'],
+        ['Puzzles Lichess','Travaillez la tactique sur des positions en direct.','/academie/puzzles'],
         ['Analyse Stockfish','Importez un PGN ou une position.','/academie/analyse'],
         ['Lichess','Puzzles, études et ouvertures.','/academie/lichess'],
         ['Jouer contre Stockfish','Une partie locale, sans classement Elo.','/academie/entrainement'],
