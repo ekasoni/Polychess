@@ -3,17 +3,7 @@ import { q, db, rpc, siteSettings, mediaUrl, state } from '../api.js';
 import { icon } from '../icons.js';
 import { ladder, section, publishedNews, rankingRows } from './_common.js';
 import { archiveGallery } from './gallery-archive.js';
-import { galleryCarousel } from './gallery-carousel.js';
 import { TOURNAMENT_ARCHIVE } from './tournament-archive.js';
-
-const CLUB_STORIES = [
-  { image: 'assets/club-carousel/slide-1.webp', alt: 'Affiche du Tournoi Bingane 2025', eyebrow: 'Mémoire du club', title: 'Tournoi Bingane 2025', text: 'Une affiche qui témoigne de la vitalité des rendez-vous du club et de son ancrage dans la communauté échiquéenne de Kinshasa.' },
-  { image: 'assets/club-carousel/slide-2.webp', alt: 'Deux joueurs disputent une partie dans une salle de classe', eyebrow: 'Sur l’échiquier', title: 'Chaque coup compte', text: 'Dans une salle de l’UNIKIN, les joueurs prennent le temps de calculer, de défendre leur position et de progresser ensemble.' },
-  { image: 'assets/club-carousel/slide-3.webp', alt: 'Deux joueurs concentrés autour d’un échiquier', eyebrow: 'Concentration', title: 'Lire la position', text: 'Le jeu se construit dans le calme : observer, anticiper et choisir la meilleure décision, une qualité que Polychess cultive à chaque rencontre.' },
-  { image: 'assets/club-carousel/slide-4.webp', alt: 'Partie d’échecs entre deux joueurs dans une salle de l’université', eyebrow: 'Vie du club', title: 'Apprendre par la pratique', text: 'Les parties en présentiel créent un espace de transmission où les joueurs confrontent leurs idées et partagent leur expérience.' },
-  { image: 'assets/club-carousel/slide-5.webp', alt: 'Analyse d’une partie entre plusieurs joueurs', eyebrow: 'Esprit collectif', title: 'Analyser ensemble', text: 'Au-delà du résultat, chaque partie devient une occasion d’échanger sur les plans, les erreurs et les progrès à poursuivre.' },
-  { image: 'assets/club-carousel/slide-6.webp', alt: 'Deux joueurs analysent une position aux échecs', eyebrow: 'Depuis 2014', title: 'Une passion qui se transmet', text: 'Fondé en 2014 par des passionnés, Polychess fait vivre le respect, la convivialité et la progression au cœur de la Faculté Polytechnique.' },
-];
 
 const STAT_ICON_SHAPES = {
   players: [
@@ -51,42 +41,21 @@ function statIcon(kind) {
   return svg;
 }
 
-function clubCarousel() {
-  let index = 0;
-  let timer;
-  const image = h('img', { class: 'club-carousel-image', src: CLUB_STORIES[0].image, alt: CLUB_STORIES[0].alt, loading: 'lazy', decoding: 'async' });
-  const eyebrow = h('span', { class: 'club-carousel-eyebrow' }, CLUB_STORIES[0].eyebrow);
-  const title = h('h3', CLUB_STORIES[0].title);
-  const text = h('p', CLUB_STORIES[0].text);
-  const counter = h('span', { class: 'club-carousel-counter', 'aria-live': 'polite' }, '01 / 06');
-  const dots = h('div', { class: 'club-carousel-dots', role: 'tablist', 'aria-label': 'Choisir une histoire du club' });
-  const render = (next, focusDot = false) => {
-    index = (next + CLUB_STORIES.length) % CLUB_STORIES.length;
-    const story = CLUB_STORIES[index];
-    image.src = story.image; image.alt = story.alt;
-    eyebrow.textContent = story.eyebrow; title.textContent = story.title; text.textContent = story.text;
-    counter.textContent = `${String(index + 1).padStart(2, '0')} / ${String(CLUB_STORIES.length).padStart(2, '0')}`;
-    [...dots.children].forEach((dot, i) => { dot.setAttribute('aria-selected', String(i === index)); dot.tabIndex = i === index ? 0 : -1; });
-    if (focusDot) dots.children[index]?.focus();
-  };
-  const stop = () => clearInterval(timer);
-  const start = () => { stop(); timer = setInterval(() => render(index + 1), 6500); };
-  CLUB_STORIES.forEach((story, i) => dots.append(h('button', { type: 'button', role: 'tab', 'aria-label': `Afficher ${story.title}`, 'aria-selected': String(i === 0), tabIndex: i === 0 ? 0 : -1, onclick: () => { render(i); start(); } }, String(i + 1).padStart(2, '0'))));
-  const root = h('section', { class: 'club-carousel-section home-reveal', 'aria-labelledby': 'club-stories-title', onmouseenter: stop, onmouseleave: start, onfocusin: stop, onfocusout: (e) => { if (!root.contains(e.relatedTarget)) start(); } },
-    h('div', { class: 'wrap' },
-      h('div', { class: 'section-head' },
-        h('div', null, h('span', { class: 'eyebrow' }, 'Dans les archives du club'), h('h2', { id: 'club-stories-title' }, 'Polychess, en mouvement')),
-        h('span', { class: 'section-rule', 'aria-hidden': 'true' })),
-      h('div', { class: 'club-carousel', role: 'region', 'aria-roledescription': 'carrousel', 'aria-label': 'Histoires et photos du club' },
-        h('div', { class: 'club-carousel-visual' }, image, h('div', { class: 'club-carousel-gradient', 'aria-hidden': 'true' })),
-        h('div', { class: 'club-carousel-copy' }, eyebrow, title, text,
-          h('div', { class: 'club-carousel-controls' },
-            h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Photo précédente', onclick: () => { render(index - 1, true); start(); } }, '←'),
-            counter,
-            h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Photo suivante', onclick: () => { render(index + 1, true); start(); } }, '→'))),
-        dots)));
-  start();
-  return root;
+// « La vie du club en images » : mosaïque éditoriale des photos du Tournoi
+// Bingane 2025. Une grande photo à gauche, quatre vignettes à droite,
+// chacune cliquable vers l'album complet. Aucun diaporama automatique.
+function clubLifeGallery() {
+  const photos = archiveGallery.photos;
+  const picks = [photos[1], photos[4], photos[7], photos[13], photos[17]].filter(Boolean);
+  if (!picks.length) return null;
+  const href = `#/galeries/${archiveGallery.id}`;
+  const tile = (photo, cls) => h('a', { class: `home-gallery-tile ${cls}`, href, 'aria-label': photo.caption || 'Voir l’album du Tournoi Bingane 2025' },
+    h('img', { src: photo.src, alt: photo.caption || '', loading: 'lazy', decoding: 'async' }),
+    h('span', { class: 'home-gallery-caption' }, photo.caption || ''));
+  const [lead, ...rest] = picks;
+  return h('div', { class: 'home-gallery' },
+    tile(lead, 'home-gallery-lead'),
+    h('div', { class: 'home-gallery-side' }, rest.map((p) => tile(p, 'home-gallery-small'))));
 }
 
 // Raccourcis visibles dès l'arrivée : les parcours en premier.
@@ -385,11 +354,11 @@ export default async () => {
     tournamentsSection,
     resultsSection,
     progression,
-    clubCarousel(),
-    section('La vie du club en images', h('div', { class: 'home-slideshow' },
-      h('p', { class: 'small home-slideshow-intro' }, 'Quelques moments du Tournoi Bingane 2025, entre concentration, compétition et convivialité.'),
-      galleryCarousel(archiveGallery.photos, 'Tournoi Bingane 2025 — moments du club', { autoplayMs: 6000 })),
-    h('a', { href: `#/galeries/${archiveGallery.id}` }, 'Voir l’album complet ↗')),
+    homeSection('Galerie', 'La vie du club en images',
+      h('div', null,
+        h('p', { class: 'home-gallery-intro' }, 'Quelques moments du Tournoi Bingane 2025, entre concentration, compétition et convivialité.'),
+        clubLifeGallery()),
+      `#/galeries/${archiveGallery.id}`, 'Voir l’album complet'),
     videosSection,
     newsSection,
     sponsors.length ? section('Ils soutiennent le club', h('div', { class: 'sponsors' }, sponsors.map((s) => {

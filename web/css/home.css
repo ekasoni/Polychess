@@ -145,7 +145,32 @@ html body .home-video-cta-link .icon { width: 16px; height: 16px; }
   html body .home-video-card:hover, html body .home-video-cta:hover { transform: none; }
 }
 
+/* ---------- la vie du club en images : mosaïque éditoriale ---------- */
+html body .home-gallery-intro { color: var(--dim); margin: 0 0 18px; max-width: 72ch; }
+html body .home-gallery { display: grid; gap: 12px; }
+@media (min-width: 860px) {
+  html body .home-gallery { grid-template-columns: 1.5fr 1fr; aspect-ratio: 16 / 8; }
+}
+html body .home-gallery-side { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
+html body .home-gallery-tile { position: relative; display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); text-decoration: none; min-width: 0; background: var(--slate); }
+html body .home-gallery-tile img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+html body .home-gallery-tile:hover img, html body .home-gallery-tile:focus-visible img { transform: scale(1.04); }
+html body .home-gallery-lead { aspect-ratio: 4 / 3; }
+html body .home-gallery-small { aspect-ratio: 4 / 3; }
+@media (min-width: 860px) {
+  html body .home-gallery-lead { aspect-ratio: auto; height: 100%; }
+  html body .home-gallery-side { grid-template-rows: repeat(2, 1fr); height: 100%; }
+  html body .home-gallery-small { aspect-ratio: auto; min-height: 0; }
+}
+html body .home-gallery-caption { position: absolute; inset-inline: 0; bottom: 0; padding: 26px 14px 10px; font-size: .82rem; line-height: 1.45; color: #fff; background: linear-gradient(180deg, transparent, rgba(6, 8, 11, .78)); opacity: 0; transform: translateY(4px); transition: opacity .2s ease, transform .2s ease; pointer-events: none; }
+html body .home-gallery-tile:hover .home-gallery-caption, html body .home-gallery-tile:focus-visible .home-gallery-caption { opacity: 1; transform: none; }
+html body .home-gallery-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  html body .home-gallery-tile img, html body .home-gallery-caption { transition: none; }
+  html body .home-gallery-tile:hover img { transform: none; }
+}
+
 /* ---------- garde-fou débordement ---------- */
-html body .home-section, html body .home-announces, html body .home-tournament-grid, html body .home-news-grid, html body .home-video-grid { max-width: 100%; }
+html body .home-section, html body .home-announces, html body .home-tournament-grid, html body .home-news-grid, html body .home-video-grid, html body .home-gallery { max-width: 100%; }
 html body .home-announce-main-body, html body .home-tournament-card-body, html body .home-news-card-body, html body .home-video-card-body { min-width: 0; }
 html body .home-announce-item h3, html body .home-tournament-card-body h3, html body .home-news-card-body h3, html body .home-video-card-body h3 { overflow-wrap: anywhere; }
