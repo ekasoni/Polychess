@@ -2,7 +2,7 @@
 // Le contrôle d'identité (JWT, appartenance à la table admins) est fait par la fonction appelante.
 import { AppError, ExternalBadData, ExternalForbidden, ExternalNotFound, ExternalRateLimit, ExternalUnavailable } from './errors.js';
 import { PLATFORM_LABEL, PLATFORMS } from './util.js';
-import { readProfile, syncAccount } from './worker.js';
+import { readProfile, syncAccount, syncGames } from './worker.js';
 import { LICHESS_CLOCKS } from './connectors.js';
 
 const STATUS_BY_CODE = { requete_invalide: 400, non_authentifie: 401, interdit: 403, introuvable: 404, conflit: 409, preuve_absente: 422, compte_non_verifie: 409, elo_indisponible: 409, elo_obsolete: 409, elo_trop_bas: 409, elo_trop_haut: 409 };
@@ -48,20 +48,48 @@ export async function playerAction({ action, params = {}, userId }, { store, con
     // La synchronisation initiale tentera ensuite de récupérer les classements publics.
     const linked = await store.rpc('account_link', { p_player: player.id, p_platform: params.platform, p_username: username, p_uid: null, p_canonical: username });
     let initialImport;
-    try { initialImport = await syncAccount(linked.accountId, { store, connectors }); }
-    catch (e) { initialImport = { synced: false, error: toAppError(e).message }; }
+    try {
+      initialImport = await syncAccount(linked.accountId, { store, connectors });
+      if (initialImport.synced && linked.status === 'verified') {
+        try { initialImport.games = await syncGames(linked.accountId, { store, connectors, now }); }
+        catch (e) { initialImport.gamesError = toAppError(e).message; }
+      }
+    } catch (e) {
+      initialImport = { synced: false, error: toAppError(e).message };
+      try { await store.rpc('account_sync_error', { p_account: linked.accountId, p_message: initialImport.error }); } catch { /* journal facultatif */ }
+    }
     return { ...linked, initialImport };
   }
 
   if (action === 'sync') {
-    const accounts = (await store.getAccountsOfPlayer(player.id)).filter((a) => a.status === 'verified' || a.status === 'pending');
+    // Chess.com passe toujours en premier ; Lichess reste un fournisseur secondaire.
+    const accounts = (await store.getAccountsOfPlayer(player.id))
+      .filter((a) => a.status === 'verified' || a.status === 'pending')
+      .sort((a, b) => (a.platform === 'chesscom' ? 0 : 1) - (b.platform === 'chesscom' ? 0 : 1));
     need(accounts.length > 0, 'Aucun compte associé à synchroniser.');
     const out = [];
     for (const a of accounts) {
-      if (a.last_checked_at && now() - Date.parse(a.last_checked_at) < COOLDOWN_SYNC_MS) { out.push({ platform: a.platform, skipped: 'récent' }); continue; }
-      out.push({ platform: a.platform, ...(await syncAccount(a.id, { store, connectors })) });
+      let rating = { skipped: 'récent' };
+      let accountError = null;
+      if (!a.last_checked_at || now() - Date.parse(a.last_checked_at) >= COOLDOWN_SYNC_MS) {
+        try { rating = await syncAccount(a.id, { store, connectors }); }
+        catch (e) {
+          accountError = toAppError(e).message;
+          try { await store.rpc('account_sync_error', { p_account: a.id, p_message: accountError }); } catch { /* journal facultatif */ }
+        }
+      }
+      let games = { skipped: a.status !== 'verified' ? 'non_vérifié' : 'aucune_nouvelle_partie' };
+      let gamesError = null;
+      if (!accountError && a.status === 'verified' && (rating.synced || rating.skipped === 'récent')) {
+        try { games = await syncGames(a.id, { store, connectors, now }); }
+        catch (e) {
+          gamesError = toAppError(e).message;
+          try { await store.rpc('account_sync_error', { p_account: a.id, p_message: gamesError }); } catch { /* journal facultatif */ }
+        }
+      }
+      out.push({ platform: a.platform, username: a.username, ...rating, games, ...(accountError ? { error: accountError } : {}), ...(gamesError ? { gamesError } : {}) });
     }
-    return { accounts: out };
+    return { primaryPlatform: accounts.some((a) => a.platform === 'chesscom') ? 'chesscom' : 'lichess', accounts: out };
   }
 
   if (action === 'register') {
