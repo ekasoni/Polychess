@@ -1,0 +1,169 @@
+/* PolyChess — barre de navigation liquid glass + raccourcis allégés.
+   Objectif : réduire la surcharge visuelle. Une seule surface translucide
+   flottante, des pastilles fines, aucun bloc plein orange, aucun sous-titre.
+   Spécificité volontairement élevée (html body …) pour primer sur les
+   anciennes règles de theme.css/polish.css sans les modifier. */
+
+/* ---------- barre de navigation flottante ---------- */
+html body .site-header {
+  position: fixed;
+  inset: max(10px, env(safe-area-inset-top)) 12px auto;
+  z-index: 60;
+  min-height: 0;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-bottom: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 22px;
+  /* fond teinté sombre translucide : lisible en thème clair comme en sombre */
+  background: linear-gradient(135deg, rgba(13, 24, 32, .72), rgba(13, 24, 32, .58) 55%, rgba(13, 24, 32, .66));
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    inset 0 -1px 0 rgba(255, 255, 255, .05),
+    0 12px 36px rgba(0, 0, 0, .28);
+  color: #f3f4ef;
+}
+html body .site-header .wrap {
+  min-height: 56px;
+  padding-inline: 14px;
+  gap: 10px;
+}
+html body .brand {
+  gap: 8px;
+  font-size: 1.05rem;
+  color: #f3f4ef;
+}
+html body .brand img {
+  width: 34px; height: 34px;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 4px 12px rgba(0,0,0,.25);
+}
+/* le « / KINSHASA » ajouté par polish.css alourdissait la marque : on l'écarte ici */
+html body .brand span::after { content: none; }
+/* pastille Menu translucide plutôt qu'un gros bouton bordé */
+html body .site-header .nav-toggle {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.10);
+  color: #f3f4ef;
+  font-weight: 600;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html body .site-header .nav-toggle:hover { background: rgba(255,255,255,.18); color: #f3f4ef; border-color: rgba(255,255,255,.32); }
+
+/* liens : pilules fines, état actif en simple halo clair */
+html body .nav { gap: 2px; }
+html body .nav a {
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: .92rem;
+  font-weight: 550;
+  color: rgba(243,244,239,.82);
+}
+html body .nav a:hover { background: rgba(255,255,255,.12); color: #f3f4ef; }
+html body .nav a[aria-current="page"] {
+  color: #f3f4ef;
+  background: rgba(255,255,255,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), inset 0 0 0 1px rgba(255,255,255,.12);
+}
+html body .nav .btn {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.12);
+  color: #f3f4ef;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+html body .nav .btn:hover { background: rgba(255,255,255,.20); color: #f3f4ef; border-color: rgba(255,255,255,.32); }
+html body .nav .btn.ghost { background: transparent; }
+html body .nav .btn.ghost:hover { background: rgba(255,255,255,.12); color: #f3f4ef; }
+
+/* menu mobile : panneau verre sous la barre */
+@media (max-width: 1120px) {
+  html body .nav {
+    top: calc(100% + 8px);
+    left: 0; right: 0;
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 18px;
+    background: linear-gradient(150deg, rgba(13,24,32,.88), rgba(13,24,32,.80));
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 16px 40px rgba(0,0,0,.35);
+    padding: 8px;
+  }
+  html body .nav a { padding: 11px 14px; border-radius: 12px; }
+  html body .nav a[aria-current="page"] { box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  html body .nav .btn { margin: 6px 0 0; width: 100%; }
+}
+
+/* le contenu ne passe plus sous la barre flottante */
+html body { padding-top: 76px; }
+html { scroll-padding-top: 84px; }
+
+/* ---------- raccourcis d'accueil allégés ---------- */
+/* Remplace la grille de grosses cartes : une ligne de pastilles verre,
+   défilante horizontalement sur mobile, centrée sur grand écran. */
+html body nav.wrap.quick-access {
+  display: flex;
+  grid-template-columns: none;
+  gap: 8px;
+  padding-block: 14px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+html body nav.wrap.quick-access::-webkit-scrollbar { display: none; }
+html body .quick-card {
+  display: inline-flex;
+  grid-template-columns: none;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 8px 14px 8px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.16);
+  background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.05));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 6px 18px rgba(0,0,0,.18);
+  color: var(--bone);
+  text-decoration: none;
+  font-size: .92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background .15s ease, transform .15s ease;
+}
+html body .quick-card:hover { background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.08)); color: var(--bone); transform: translateY(-1px); }
+html body .quick-card:active { transform: translateY(0); }
+html body .quick-card .quick-icon { grid-row: auto; font-size: 1rem; line-height: 1; }
+html body .quick-card small { display: none; } /* le sous-titre disparaît : c'est lui qui alourdissait */
+html body .quick-card.main {
+  /* plus de bloc orange pleine largeur : juste un léger halo doré */
+  grid-column: auto;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 26%, transparent), rgba(255,255,255,.06));
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--bone);
+}
+@media (min-width: 800px) {
+  html body nav.wrap.quick-access { flex-wrap: wrap; justify-content: center; overflow: visible; }
+}
+
+/* ---------- accessibilité / repli ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  html body .site-header, html body .nav, html body .quick-card {
+    background: var(--coal);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .quick-card { transition: none; }
+  html body .quick-card:hover { transform: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html body .site-header { background: rgba(13,24,32,.94); }
+  html body .nav { background: rgba(13,24,32,.96); }
+  html body .quick-card { background: color-mix(in srgb, var(--coal) 90%, transparent); }
+}

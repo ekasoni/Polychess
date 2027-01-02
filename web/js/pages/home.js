@@ -89,16 +89,18 @@ function clubCarousel() {
 }
 
 // Raccourcis visibles dès l'arrivée : les parcours en premier.
+// Pastilles fines (liquid glass) : icône + libellé uniquement, sans sous-titre
+// ni grande carte — voir css/liquid-glass.css.
 const SHORTCUTS = [
-  ['academie/parcours', '🎓', 'Parcours', 'Progresser étape par étape', true],
-  ['academie/puzzles', '🧩', 'Puzzles', 'S’entraîner à la tactique'],
-  ['academie/analyse', '🔍', 'Analyse', 'Revoir ses parties'],
-  ['academie/entrainement', '♞', 'Jouer', 'Contre Stockfish'],
-  ['academie/videos', '▶️', 'Vidéos', 'Cours et playlists'],
-  ['tournois', '🏆', 'Tournois', 'Dates et résultats'],
+  ['academie/parcours', '🎓', 'Parcours', true],
+  ['academie/puzzles', '🧩', 'Puzzles'],
+  ['academie/analyse', '🔍', 'Analyse'],
+  ['academie/entrainement', '♞', 'Jouer'],
+  ['academie/videos', '▶️', 'Vidéos'],
+  ['tournois', '🏆', 'Tournois'],
 ];
-const quickAccess = () => h('nav', { class: 'wrap quick-access', 'aria-label': 'Accès rapide' }, SHORTCUTS.map(([path, icon, title, text, main]) =>
-  h('a', { class: main ? 'quick-card main' : 'quick-card', href: `#/${path}` }, h('span', { class: 'quick-icon', 'aria-hidden': 'true' }, icon), h('strong', title), h('small', text))));
+const quickAccess = () => h('nav', { class: 'wrap quick-access', 'aria-label': 'Accès rapide' }, SHORTCUTS.map(([path, icon, title, main]) =>
+  h('a', { class: main ? 'quick-card main' : 'quick-card', href: `#/${path}` }, h('span', { class: 'quick-icon', 'aria-hidden': 'true' }, icon), title)));
 
 export default async () => {
   const periodEnd = new Date();
