@@ -43,19 +43,35 @@ export function createChesscomConnector(client) {
       return out;
     },
 
-    async fetchRecentGames(username, { year, month }) {
-      const mm = String(month).padStart(2, '0');
-      const data = await client.json(`/pub/player/${u(username)}/games/${year}/${mm}`);
-      const games = Array.isArray(data?.games) ? data.games : [];
+    async fetchRecentGames(username, { since = 0, max = 300, maxMonths = 12 } = {}) {
+      // Chess.com expose les archives par mois. On parcourt les plus récentes d'abord,
+      // puis on s'arrête dès que l'on atteint la dernière partie déjà importée.
+      const archiveData = await client.json(`/pub/player/${u(username)}/games/archives`);
+      const archives = (Array.isArray(archiveData?.archives) ? archiveData.archives : [])
+        .map((url) => {
+          const match = /\\/games\\/(\\d{4})\\/(\\d{2})\\/?$/.exec(String(url));
+          return match ? { year: Number(match[1]), month: Number(match[2]) } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.year - a.year || b.month - a.month)
+        .slice(0, Math.max(1, Math.min(24, maxMonths)));
       const out = [];
-      for (const g of games) {
-        const id = gameIdFromUrl(g.url);
-        const parsed = parseResult(g.white?.result, g.black?.result);
-        if (!id || !parsed) continue;
-        const cat = CATEGORIES.includes(g.time_class) ? g.time_class : null;
-        out.push({ externalId: id, white: g.white?.username, black: g.black?.username, result: parsed.result, status: parsed.status, playedAt: (g.end_time ?? 0) * 1000, rated: !!g.rated, category: cat, url: g.url });
+      for (const { year, month } of archives) {
+        const monthEnd = Date.UTC(month === 12 ? year + 1 : year, month === 12 ? 0 : month, 1);
+        if (since && monthEnd <= since) break;
+        const mm = String(month).padStart(2, '0');
+        const data = await client.json(`/pub/player/${u(username)}/games/${year}/${mm}`);
+        for (const g of (Array.isArray(data?.games) ? data.games : [])) {
+          const id = gameIdFromUrl(g.url);
+          const parsed = parseResult(g.white?.result, g.black?.result);
+          const playedAt = (g.end_time ?? 0) * 1000;
+          if (!id || !parsed || playedAt <= since) continue;
+          const cat = CATEGORIES.includes(g.time_class) ? g.time_class : null;
+          out.push({ externalId: id, white: g.white?.username, black: g.black?.username, result: parsed.result, status: parsed.status, playedAt, rated: !!g.rated, category: cat, url: g.url });
+        }
+        if (out.length >= max) break;
       }
-      return out;
+      return out.sort((a, b) => a.playedAt - b.playedAt).slice(-max);
     },
 
     /** Participants + parties d'un tournoi Chess.com (id = fin de l'URL du tournoi). */
