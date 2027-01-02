@@ -1,0 +1,5 @@
+Stockfish.js 18.0.8, single-threaded lite WASM build.
+Package: https://www.npmjs.com/package/stockfish/v/18.0.8
+JavaScript/WASM source: https://github.com/nmrugg/stockfish.js/tree/v18.0.8
+Stockfish source: https://github.com/official-stockfish/Stockfish/tree/sf_18
+The paired JS and WASM files are fetched at install time and SHA-256 checked.
