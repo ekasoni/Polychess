@@ -49,7 +49,7 @@ export function createChesscomConnector(client) {
       const archiveData = await client.json(`/pub/player/${u(username)}/games/archives`);
       const archives = (Array.isArray(archiveData?.archives) ? archiveData.archives : [])
         .map((url) => {
-          const match = /\\/games\\/(\\d{4})\\/(\\d{2})\\/?$/.exec(String(url));
+          const match = /\/games\/(\d{4})\/(\d{2})\/?$/.exec(String(url));
           return match ? { year: Number(match[1]), month: Number(match[2]) } : null;
         })
         .filter(Boolean)
