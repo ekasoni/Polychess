@@ -103,7 +103,37 @@ html body .home-news-card-body { padding: 15px 17px 17px; display: flex; flex-di
 html body .home-news-card-body h3 { font-size: 1.08rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 html body .home-news-card-body p { color: var(--dim); font-size: .9rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* ---------- vidéothèque : aperçu sur l'accueil ---------- */
+html body .home-video-grid { display: grid; gap: 16px; }
+@media (min-width: 640px) { html body .home-video-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1080px) { html body .home-video-grid { grid-template-columns: repeat(3, 1fr); } }
+html body .home-video-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--slate) 60%, transparent); text-decoration: none; color: var(--bone); transition: transform .2s ease, border-color .2s ease; min-width: 0; }
+html body .home-video-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); color: var(--bone); }
+html body .home-video-media { position: relative; display: block; }
+html body .home-video-media img, html body .home-video-ph { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--slate); }
+html body .home-video-play { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(180deg, transparent 40%, rgba(6, 8, 11, .55)); opacity: 0; transition: opacity .2s ease; }
+html body .home-video-card:hover .home-video-play, html body .home-video-card:focus-visible .home-video-play { opacity: 1; }
+html body .home-video-play .icon { width: 46px; height: 46px; padding: 12px; border: 2px solid rgba(255, 255, 255, .92); border-radius: 50%; background: rgba(10, 13, 17, .55); color: #fff; }
+html body .home-video-duration { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(6, 8, 11, .78); color: #fff; font-size: .76rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+html body .home-video-duration .icon { width: 13px; height: 13px; }
+html body .home-video-card-body { padding: 15px 17px 17px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+html body .home-video-card-body h3 { font-size: 1.08rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+html body .home-video-card-body p { color: var(--dim); font-size: .9rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html body .home-video-cta { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 22px 24px; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); border-radius: 18px; background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 12%, var(--slate)), var(--slate)); text-decoration: none; color: var(--bone); transition: transform .2s ease, border-color .2s ease; }
+html body .home-video-cta:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--gold) 70%, var(--line)); color: var(--bone); }
+html body .home-video-cta-icon { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold); }
+html body .home-video-cta-icon .icon { width: 24px; height: 24px; }
+html body .home-video-cta-copy { display: flex; flex-direction: column; gap: 3px; flex: 1 1 240px; min-width: 0; }
+html body .home-video-cta-copy strong { font-size: 1.12rem; }
+html body .home-video-cta-copy > span { color: var(--dim); font-size: .94rem; }
+html body .home-video-cta-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--gold); white-space: nowrap; }
+html body .home-video-cta-link .icon { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  html body .home-video-card, html body .home-video-cta, html body .home-video-play { transition: none; }
+  html body .home-video-card:hover, html body .home-video-cta:hover { transform: none; }
+}
+
 /* ---------- garde-fou débordement ---------- */
-html body .home-section, html body .home-announces, html body .home-tournament-grid, html body .home-news-grid { max-width: 100%; }
-html body .home-announce-main-body, html body .home-tournament-card-body, html body .home-news-card-body { min-width: 0; }
-html body .home-announce-item h3, html body .home-tournament-card-body h3, html body .home-news-card-body h3 { overflow-wrap: anywhere; }
+html body .home-section, html body .home-announces, html body .home-tournament-grid, html body .home-news-grid, html body .home-video-grid { max-width: 100%; }
+html body .home-announce-main-body, html body .home-tournament-card-body, html body .home-news-card-body, html body .home-video-card-body { min-width: 0; }
+html body .home-announce-item h3, html body .home-tournament-card-body h3, html body .home-news-card-body h3, html body .home-video-card-body h3 { overflow-wrap: anywhere; }

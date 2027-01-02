@@ -138,6 +138,42 @@ function newsCard(n) {
       n.excerpt ? h('p', n.excerpt) : null));
 }
 
+/* ---------- vidéothèque : aperçu sur l'accueil ---------- */
+
+const VIDEO_LEVEL = { beginner: 'Débutant', intermediate: 'Intermédiaire', advanced: 'Avancé', expert: 'Expert' };
+const videoThumb = (v) => v.thumbnail_url || (v.youtube_video_id ? `https://i.ytimg.com/vi/${v.youtube_video_id}/hqdefault.jpg` : null);
+const fmtVideoDuration = (s) => {
+  const n = Number(s);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const m = Math.floor(n / 60), sec = Math.floor(n % 60);
+  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m}:${String(sec).padStart(2, '0')}`;
+};
+
+function videoCard(v) {
+  const thumb = videoThumb(v);
+  const duration = fmtVideoDuration(v.duration_seconds);
+  return h('a', { class: 'home-video-card', href: `#/academie/videos/${v.id}` },
+    h('span', { class: 'home-video-media' },
+      thumb ? h('img', { src: thumb, alt: '', loading: 'lazy' }) : h('span', { class: 'home-video-ph', 'aria-hidden': 'true' }),
+      h('span', { class: 'home-video-play', 'aria-hidden': 'true' }, icon('play')),
+      duration ? h('span', { class: 'home-video-duration' }, icon('clock'), ' ', duration) : null),
+    h('span', { class: 'home-video-card-body' },
+      metaLine(
+        VIDEO_LEVEL[v.level] ? h('span', { class: 'home-category' }, VIDEO_LEVEL[v.level]) : null,
+        v.channel_title ? h('span', null, v.channel_title) : null),
+      h('h3', v.title),
+      v.description ? h('p', v.description) : null));
+}
+
+function videosCta() {
+  return h('a', { class: 'home-video-cta', href: '#/academie/videos' },
+    h('span', { class: 'home-video-cta-icon', 'aria-hidden': 'true' }, icon('play')),
+    h('span', { class: 'home-video-cta-copy' },
+      h('strong', 'La vidéothèque se prépare'),
+      h('span', 'Cours vidéo, tactiques et finales pour progresser à chaque étape — explorez les chaînes et playlists sélectionnées.')),
+    h('span', { class: 'home-video-cta-link' }, 'Ouvrir la vidéothèque', icon('arrowRight')));
+}
+
 const tournamentMeta = (t) => metaLine(
   t.starts_at ? h('span', null, icon('calendar'), fmtDateTime(t.starts_at)) : null,
   t.location ? h('span', null, icon('pin'), t.location) : (t.venue ? h('span', null, icon('pin'), VENUE[t.venue] ?? t.venue) : null),
@@ -229,7 +265,7 @@ function observeReveals(root) {
 export default async () => {
   const periodEnd = new Date();
   const periodStart = new Date(periodEnd.getTime() - 30 * 864e5);
-  const [site, topResult, upcoming, finished, news, sponsors, counts, recentProgression] = await Promise.all([
+  const [site, topResult, upcoming, finished, news, sponsors, counts, recentProgression, videos] = await Promise.all([
     siteSettings().catch(() => ({})),
     rankingRows({ p_limit: 8 }).catch(() => []),
     q(db.from('tournament_overview').select('*').in('status', ['published', 'registration_open', 'registration_closed', 'in_progress', 'awaiting_results']).order('starts_at').limit(7)).catch(() => []),
@@ -242,6 +278,7 @@ export default async () => {
       db.from('external_accounts').select('id', { count: 'exact', head: true }).eq('status', 'verified'),
     ]).then(([a, b, c]) => [a.count, b.count, c.count]).catch(() => [null, null, null]),
     rpc('ranking_period_progression', { p_category: 'all', p_start: periodStart.toISOString(), p_end: periodEnd.toISOString() }).catch(() => []),
+    q(db.from('educational_videos').select('id,youtube_video_id,title,description,channel_title,thumbnail_url,level,duration_seconds,published_at').eq('is_published', true).order('published_at', { ascending: false, nullsFirst: false }).limit(3)).catch(() => []),
   ]);
   const rankedTop = Array.isArray(topResult) ? topResult : [];
   const top = rankedTop.length ? rankedTop : await q(db.from('players').select('id,display_name,country,photo,is_demo').eq('is_public', true).eq('status', 'active').eq('is_demo', false).order('display_name').limit(8)).then((players) => players.map((p, i) => ({ rank: i + 1, player_id: p.id, name: p.display_name, country: p.country, photo: p.photo, rating: null, games: null, provisional: false, stale: false }))).catch(() => []);
@@ -331,6 +368,13 @@ export default async () => {
         '#/actualites', 'Toutes les actualités')
     : null;
 
+  const videoList = (Array.isArray(videos) ? videos : []).filter((v) => v && v.id);
+  const videosSection = homeSection('Académie', 'Vidéothèque',
+    videoList.length
+      ? h('div', { class: 'home-video-grid' }, videoList.map(videoCard))
+      : videosCta(),
+    '#/academie/videos', 'Toute la vidéothèque');
+
   const root = h('div', null, hero, quickAccess(),
     announcesSection,
     tournamentsSection,
@@ -341,6 +385,7 @@ export default async () => {
       h('p', { class: 'small home-slideshow-intro' }, 'Quelques moments du Tournoi Bingane 2025, entre concentration, compétition et convivialité.'),
       galleryCarousel(archiveGallery.photos, 'Tournoi Bingane 2025 — moments du club', { autoplayMs: 6000 })),
     h('a', { href: `#/galeries/${archiveGallery.id}` }, 'Voir l’album complet ↗')),
+    videosSection,
     newsSection,
     sponsors.length ? section('Ils soutiennent le club', h('div', { class: 'sponsors' }, sponsors.map((s) => {
       const img = mediaUrl(s.logo);
