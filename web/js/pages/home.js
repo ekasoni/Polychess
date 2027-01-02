@@ -4,6 +4,9 @@ import { icon } from '../icons.js';
 import { ladder, section, publishedNews, rankingRows } from './_common.js';
 import { archiveGallery } from './gallery-archive.js';
 import { TOURNAMENT_ARCHIVE } from './tournament-archive.js';
+import { Chess } from '../vendor/chess.js';
+import { createChessBoard } from '../chess-board.js';
+import { START_FEN } from '../analysis-model.js';
 
 const STAT_ICON_SHAPES = {
   players: [
@@ -71,6 +74,85 @@ const SHORTCUTS = [
 ];
 const quickAccess = () => h('nav', { class: 'wrap quick-access', 'aria-label': 'Accès rapide' }, SHORTCUTS.map(([path, iconName, title, main]) =>
   h('a', { class: main ? 'quick-card main' : 'quick-card', href: `#/${path}` }, h('span', { class: 'quick-icon' }, icon(iconName)), title)));
+
+
+/* ---------- puzzle quotidien interactif sur l'accueil ---------- */
+function dailyPuzzleWidget() {
+  const status = h('p', { class: 'home-puzzle-status', role: 'status', 'aria-live': 'polite' }, 'Chargement du défi du jour…');
+  const boardHost = h('div', { class: 'home-puzzle-board' });
+  const meta = h('p', { class: 'home-puzzle-meta' });
+  const next = h('button', { class: 'btn sm', type: 'button' }, 'Nouveau puzzle');
+  const retry = h('button', { class: 'btn ghost sm', type: 'button', disabled: true }, 'Recommencer');
+  const actions = h('div', { class: 'home-puzzle-actions' }, next, retry,
+    h('a', { class: 'home-puzzle-link', href: '#/academie/puzzles' }, 'Tous les puzzles ↗'));
+  const card = h('div', { class: 'home-puzzle-card' },
+    h('div', { class: 'home-puzzle-play' }, boardHost),
+    h('div', { class: 'home-puzzle-copy' },
+      h('span', { class: 'home-eyebrow' }, 'TACTIQUE DU JOUR'),
+      h('h3', 'Trouvez le meilleur coup'), status, meta, actions));
+  let game = null, board = null, puzzle = null, startFen = null;
+  let index = 0, finished = true, request = 0;
+  const fromUci = (uci) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci.length > 4 ? { promotion: uci[4] } : {}) });
+  function reset() {
+    if (!puzzle || !startFen) return;
+    game = new Chess(startFen); index = 0; finished = false;
+    board.setFlipped(game.turn() === 'b');
+    status.textContent = `Trait aux ${game.turn() === 'w' ? 'Blancs' : 'Noirs'} : à vous de jouer.`;
+  }
+  function movePlayed(move) {
+    if (finished || !puzzle) { game.undo(); board.refresh(); return; }
+    const played = move.from + move.to + (move.promotion || '');
+    if (played !== puzzle.solution[index]) {
+      game.undo(); status.textContent = 'Ce n’est pas le bon coup. Cherchez une autre combinaison.'; board.refresh(); return;
+    }
+    index++;
+    if (index >= puzzle.solution.length) {
+      finished = true; status.textContent = 'Bravo ! Puzzle résolu.'; board.refresh(); return;
+    }
+    try {
+      game.move(fromUci(puzzle.solution[index])); index++;
+      if (index >= puzzle.solution.length) { finished = true; status.textContent = 'Bravo ! Puzzle résolu.'; }
+      else status.textContent = 'Bien joué. Trouvez la suite.';
+    } catch { finished = true; status.textContent = 'La suite de ce puzzle est indisponible.'; }
+    board.refresh();
+  }
+  async function load() {
+    const id = ++request;
+    finished = true; puzzle = null; game = null; board = null;
+    boardHost.replaceChildren(); meta.textContent = '';
+    status.textContent = 'Chargement du puzzle Lichess…'; next.disabled = true; retry.disabled = true;
+    try {
+      const response = await fetch('https://lichess.org/api/puzzle/daily', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (id !== request) return;
+      if (!response.ok) throw new Error('Le puzzle du jour est momentanément indisponible.');
+      const payload = await response.json();
+      if (id !== request) return;
+      const p = payload?.puzzle;
+      if (!p?.id || !Array.isArray(p.solution) || !p.solution.length) throw new Error('Aucun puzzle exploitable reçu.');
+      let fen = p.fen;
+      if (!fen && typeof payload.game?.pgn === 'string') {
+        const source = new Chess(); source.loadPgn(payload.game.pgn, { strict: false });
+        const history = source.history({ verbose: true });
+        const ply = Math.max(0, Math.min(Number(p.initialPly) || 0, history.length));
+        fen = ply ? history[ply - 1].after : START_FEN;
+      }
+      if (!fen) throw new Error('Position du puzzle indisponible.');
+      puzzle = p; startFen = fen; game = new Chess(fen);
+      board = createChessBoard({ getGame: () => game, flipped: game.turn() === 'b', onMove: movePlayed });
+      boardHost.replaceChildren(board.element);
+      meta.textContent = [Number.isFinite(Number(p.rating)) ? `Niveau ${p.rating}` : null,
+        Array.isArray(p.themes) ? p.themes.slice(0, 2).join(' · ') : null].filter(Boolean).join('  ·  ');
+      status.textContent = `Trait aux ${game.turn() === 'w' ? 'Blancs' : 'Noirs'} : à vous de jouer.`;
+      finished = false; next.disabled = false; retry.disabled = false;
+    } catch (error) {
+      if (id !== request) return;
+      status.textContent = error instanceof TypeError ? 'Connexion à Lichess impossible. Vérifiez votre connexion.' : (error.message || 'Impossible de charger le puzzle.');
+      next.disabled = false; retry.disabled = true;
+    }
+  }
+  next.addEventListener('click', load); retry.addEventListener('click', reset); load();
+  return card;
+}
 
 /* ---------- composants éditoriaux de la refonte ---------- */
 
@@ -350,6 +432,7 @@ export default async () => {
     '#/academie/videos', 'Toute la vidéothèque');
 
   const root = h('div', null, hero, quickAccess(),
+    homeSection('Défi quotidien', 'Le puzzle du jour', dailyPuzzleWidget(), '#/academie/puzzles', 'Tous les puzzles'),
     announcesSection,
     tournamentsSection,
     resultsSection,
