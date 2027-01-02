@@ -4,7 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { runWorker } from '../_shared/worker.js';
 import { createConnectors } from '../_shared/connectors.js';
 import { createSupabaseStore } from '../_shared/store.js';
-import { CORS, json, safeEqual } from '../_shared/http.ts';
+import { CORS, json } from '../_shared/http.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
