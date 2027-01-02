@@ -37,7 +37,7 @@ export default async () => {
   const [sl, st] = STATUS[p.status] ?? [p.status, ''];
   const selectedCountry = countryCode(p.country);
   const profileCountryOptions = [...COUNTRY_OPTIONS];
-  if (p.country && !selectedCountry) profileCountryOptions.push({ value: p.country, label: `🌐  ${p.country} (ancienne valeur)` });
+  if (p.country && !selectedCountry) profileCountryOptions.push({ value: p.country, label: `${p.country} (ancienne valeur)` });
 
   const form = h('form', { onsubmit: async (ev) => {
     ev.preventDefault(); const v = readForm(form);

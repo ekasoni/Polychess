@@ -22,6 +22,6 @@ test('le menu conserve les codes ISO attendus par la base et place la RDC en tê
 
 test('une valeur actuelle hors catalogue reste sélectionnable au lieu d’être perdue', () => {
   const options = countryOptions('XK');
-  assert.deepEqual(options[1], { value: 'XK', label: '🌐 XK — pays actuel' });
-  assert.equal(countryLabel('XK'), '🌐 XK');
+  assert.deepEqual(options[1], { value: 'XK', label: 'XK — pays actuel' });
+  assert.equal(countryLabel('XK'), 'XK');
 });

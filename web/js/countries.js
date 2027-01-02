@@ -33,7 +33,7 @@ export function countryLabel(code) {
   if (!code) return '';
   const normalized = String(code).toUpperCase();
   const entry = byCode.get(normalized);
-  return entry ? entry.label : `🌐 ${normalized}`;
+  return entry ? entry.label : normalized;
 }
 
 /** Options de select : les valeurs sauvegardées restent les codes ISO attendus par la base. */

@@ -138,6 +138,10 @@ html body .quick-card {
 html body .quick-card:hover { background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.08)); color: var(--bone); transform: translateY(-1px); }
 html body .quick-card:active { transform: translateY(0); }
 html body .quick-card .quick-icon { grid-row: auto; font-size: 1rem; line-height: 1; }
+/* Icônes SVG fines (js/icons.js) à la place des émojis. */
+html body .quick-icon { display: inline-flex; align-items: center; }
+html body .quick-icon .icon { width: 18px; height: 18px; flex: none; }
+html body .trophy .icon { width: 22px; height: 22px; vertical-align: middle; }
 html body .quick-card small { display: none; } /* le sous-titre disparaît : c'est lui qui alourdissait */
 html body .quick-card.main {
   /* plus de bloc orange pleine largeur : juste un léger halo doré */

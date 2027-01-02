@@ -1,5 +1,6 @@
 import { h, fmtNum, emptyState } from '../ui.js';
 import { q, db, rpc, siteSettings, mediaUrl, state } from '../api.js';
+import { icon } from '../icons.js';
 import { ladder, fixture, newsItem, section, publishedNews, rankingRows } from './_common.js';
 import { archiveGallery } from './gallery-archive.js';
 import { galleryCarousel } from './gallery-carousel.js';
@@ -92,15 +93,15 @@ function clubCarousel() {
 // Pastilles fines (liquid glass) : icône + libellé uniquement, sans sous-titre
 // ni grande carte — voir css/liquid-glass.css.
 const SHORTCUTS = [
-  ['academie/parcours', '🎓', 'Parcours', true],
-  ['academie/puzzles', '🧩', 'Puzzles'],
-  ['academie/analyse', '🔍', 'Analyse'],
-  ['academie/entrainement', '♞', 'Jouer'],
-  ['academie/videos', '▶️', 'Vidéos'],
-  ['tournois', '🏆', 'Tournois'],
+  ['academie/parcours', 'graduation', 'Parcours', true],
+  ['academie/puzzles', 'puzzle', 'Puzzles'],
+  ['academie/analyse', 'search', 'Analyse'],
+  ['academie/entrainement', 'knight', 'Jouer'],
+  ['academie/videos', 'play', 'Vidéos'],
+  ['tournois', 'trophy', 'Tournois'],
 ];
-const quickAccess = () => h('nav', { class: 'wrap quick-access', 'aria-label': 'Accès rapide' }, SHORTCUTS.map(([path, icon, title, main]) =>
-  h('a', { class: main ? 'quick-card main' : 'quick-card', href: `#/${path}` }, h('span', { class: 'quick-icon', 'aria-hidden': 'true' }, icon), title)));
+const quickAccess = () => h('nav', { class: 'wrap quick-access', 'aria-label': 'Accès rapide' }, SHORTCUTS.map(([path, iconName, title, main]) =>
+  h('a', { class: main ? 'quick-card main' : 'quick-card', href: `#/${path}` }, h('span', { class: 'quick-icon' }, icon(iconName)), title)));
 
 export default async () => {
   const periodEnd = new Date();
