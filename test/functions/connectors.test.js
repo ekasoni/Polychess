@@ -52,6 +52,32 @@ test('Chess.com : profil et statistiques des trois cadences', async () => {
   assert.equal(f.log[0].opts.headers['User-Agent'], 'test-agent');
 });
 
+test('Chess.com : parcourt les archives mensuelles récentes sans réimporter les anciennes parties', async () => {
+  const dec = Date.UTC(2026, 11, 20) / 1000;
+  const nov = Date.UTC(2026, 10, 20) / 1000;
+  const f = mockFetch({
+    '/pub/player/alice/games/archives': res(200, { archives: [
+      'https://api.chess.com/pub/player/alice/games/2026/12',
+      'https://api.chess.com/pub/player/alice/games/2026/11',
+    ] }),
+    '/pub/player/alice/games/2026/12': res(200, { games: [
+      { url: 'https://www.chess.com/game/live/12345', end_time: dec, time_class: 'blitz', rated: true, white: { username: 'Alice', result: 'win' }, black: { username: 'Other', result: 'resigned' } },
+    ] }),
+    '/pub/player/alice/games/2026/11': res(200, { games: [
+      { url: 'https://www.chess.com/game/live/12344', end_time: nov, time_class: 'blitz', rated: true, white: { username: 'Alice', result: 'win' }, black: { username: 'Other', result: 'resigned' } },
+    ] }),
+  });
+  const games = await createChesscomConnector(client('chesscom', f)).fetchRecentGames('Alice', {
+    since: Date.UTC(2026, 11, 1), max: 20, maxMonths: 12,
+  });
+  assert.equal(games.length, 1);
+  assert.equal(games[0].externalId, '12345');
+  assert.equal(games[0].playedAt, dec * 1000);
+  assert.deepEqual(f.log.map((x) => x.url.split('api.chess.com')[1]), [
+    '/pub/player/alice/games/archives', '/pub/player/alice/games/2026/12',
+  ]);
+});
+
 test('Chess.com : compte fermé reconnu', async () => {
   const f = mockFetch({ '/pub/player/gone': res(200, { player_id: 9, username: 'gone', status: 'closed:fair_play_violations' }) });
   const c = createChesscomConnector(client('chesscom', f));
