@@ -66,7 +66,7 @@ end $$;
 create or replace function public.worker_authorize(p_secret text)
 returns boolean
 language sql stable security invoker
-set search_path = public, vault, pg_temp as $
+set search_path = public, vault, pg_temp as $$
   select coalesce(
     current_user = 'service_role'
     and p_secret is not null
