@@ -37,12 +37,16 @@ const PG_MESSAGES = {
   '42501': 'Accès refusé : vous n\'avez pas les droits pour cette action.',
   'PGRST301': 'Votre session a expiré. Reconnectez-vous.',
   'PGRST116': 'Élément introuvable.',
+  // Module interclubs : migration pas encore appliquée sur le projet de production.
+  'PGRST202': 'Le module Interclubs n’est pas encore activé sur le serveur. L’administrateur doit appliquer la migration « 20270102000002_interclubs.sql » dans Supabase (SQL Editor du projet PolyChess), puis réessayer.',
+  'PGRST205': 'Le module Interclubs n’est pas encore activé sur le serveur. L’administrateur doit appliquer la migration « 20270102000002_interclubs.sql » dans Supabase (SQL Editor du projet PolyChess), puis réessayer.',
 };
 export function toApiError(e) {
   if (e instanceof ApiError) return e;
   const code = e?.code ?? '';
   // Messages métier (private.fail) : français, code applicatif dans « hint ».
   if (code === 'P0001' && e.message) return new ApiError(e.message, e.hint || 'refuse', 400);
+  if (code === 'PGRST202' || code === 'PGRST205') return new ApiError(PG_MESSAGES[code], code, e.status ?? null);
   if (PG_MESSAGES[code]) return new ApiError(PG_MESSAGES[code], code, e.status ?? null);
   if (/Failed to fetch|NetworkError|Load failed/i.test(e?.message ?? '')) return new ApiError('Connexion impossible. Vérifiez votre réseau et réessayez.', 'reseau');
   if (/JWT|expired/i.test(e?.message ?? '')) return new ApiError('Votre session a expiré. Reconnectez-vous.', 'session');
