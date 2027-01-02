@@ -316,7 +316,12 @@ export default async () => {
   })();
   const hero = h('section', { class: 'hero', 'aria-labelledby': 'home-title' }, heroVideo, h('div', { class: 'wrap' },
     h('div', { class: 'hero-copy' },
-      h('div', { class: 'hero-kicker' }, h('span', { class: 'hero-kicker-mark', 'aria-hidden': 'true' }, '♞'), 'Club d’échecs · Faculté Polytechnique · UNIKIN'),
+      h('div', { class: 'hero-kicker' },
+        h('span', { class: 'hero-kicker-mark', 'aria-hidden': 'true' }, icon('knight')),
+        h('span', { class: 'hero-kicker-text' },
+          h('span', { class: 'hero-kicker-place' }, 'Faculté Polytechnique — UNIKIN'),
+          h('span', { class: 'hero-kicker-sep', 'aria-hidden': 'true' }, '·'),
+          h('span', { class: 'hero-kicker-sub' }, 'Club d’échecs'))),
       h('h1', { id: 'home-title' }, site.hero_title || 'Jouez. Progressez. Rivalisez.'),
       h('p', { class: 'lead' }, site.hero_subtitle || 'Le club d’échecs de la Faculté Polytechnique de l’UNIKIN : classements, tournois et progression des joueurs.'),
       h('div', { class: 'hero-actions' },

@@ -7,6 +7,18 @@
 /* ---------- apparition douce au scroll ---------- */
 html body .home-reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
 html body .home-reveal.is-visible { opacity: 1; transform: none; }
+
+/* ---------- bandeau institutionnel du hero ----------
+   Mention discrète au-dessus du titre : icône cavalier SVG du site,
+   lieu en avant, club en second plan. Pas de pastille ni de glyphe
+   typographique — voir polish.css pour la base .hero-kicker. */
+html body .hero-kicker { gap: 12px; margin-bottom: 22px; }
+html body .hero-kicker-mark { width: 34px; height: 34px; flex: none; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--gold) 8%, transparent); box-shadow: none; }
+html body .hero-kicker-mark .icon { width: 19px; height: 19px; }
+html body .hero-kicker-text { display: inline-flex; align-items: baseline; gap: 9px; flex-wrap: wrap; min-width: 0; }
+html body .hero-kicker-place { font-weight: 800; }
+html body .hero-kicker-sep { opacity: .55; font-weight: 400; }
+html body .hero-kicker-sub { font-weight: 600; opacity: .82; }
 @media (prefers-reduced-motion: reduce) {
   html body .home-reveal { opacity: 1; transform: none; transition: none; }
   html body .home-card, html body .home-news-card, html body .home-tournament-card { transition: none; }
