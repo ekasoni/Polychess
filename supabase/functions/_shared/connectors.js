@@ -9,6 +9,6 @@ export function createConnectors({ userAgent, lichessToken = null, gapMs = 400, 
   const common = { fetchImpl, now, userAgent: userAgent || 'PolyChess/2.0 (club d\'échecs)', gapMs };
   return {
     chesscom: createChesscomConnector(createPlatformClient({ platform: 'chesscom', baseUrl: 'https://api.chess.com', ...common })),
-    lichess: createLichessConnector(createPlatformClient({ platform: 'lichess', baseUrl: 'https://lichess.org', ...common }), { token: lichessToken }),
+    lichess: createLichessConnector(createPlatformClient({ platform: 'lichess', baseUrl: 'https://lichess.org', ...common, gapMs: Math.max(gapMs, 1200) }), { token: lichessToken }),
   };
 }
