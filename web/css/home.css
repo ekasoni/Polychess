@@ -174,3 +174,17 @@ html body .home-gallery-tile:focus-visible { outline: 2px solid var(--gold); out
 html body .home-section, html body .home-announces, html body .home-tournament-grid, html body .home-news-grid, html body .home-video-grid, html body .home-gallery { max-width: 100%; }
 html body .home-announce-main-body, html body .home-tournament-card-body, html body .home-news-card-body, html body .home-video-card-body { min-width: 0; }
 html body .home-announce-item h3, html body .home-tournament-card-body h3, html body .home-news-card-body h3, html body .home-video-card-body h3 { overflow-wrap: anywhere; }
+
+
+/* ---------- puzzle quotidien sur l'accueil ---------- */
+html body .home-puzzle-card { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(230px,.95fr); gap:clamp(18px,3vw,34px); align-items:center; padding:clamp(16px,2.5vw,28px); border:1px solid color-mix(in srgb,var(--gold) 38%,var(--line)); border-radius:20px; background:linear-gradient(125deg,color-mix(in srgb,var(--gold) 9%,var(--slate)),var(--slate)); }
+html body .home-puzzle-play { width:100%; max-width:480px; margin-inline:auto; min-width:0; }
+html body .home-puzzle-board, html body .home-puzzle-board .chess-board { width:100%; }
+html body .home-puzzle-copy { display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-width:0; }
+html body .home-puzzle-copy h3 { font-size:clamp(1.35rem,2.6vw,1.9rem); margin:0; }
+html body .home-puzzle-status { color:var(--bone); margin:0; min-height:2.8em; }
+html body .home-puzzle-meta { color:var(--dim); font-size:.88rem; margin:0; }
+html body .home-puzzle-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-top:8px; }
+html body .home-puzzle-link { color:var(--gold); font-weight:650; text-decoration:none; padding:8px 2px; }
+html body .home-puzzle-link:hover { text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:760px) { html body .home-puzzle-card { grid-template-columns:minmax(0,1fr); } html body .home-puzzle-play { max-width:min(100%,520px); } }
