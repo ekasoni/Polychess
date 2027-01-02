@@ -36,10 +36,13 @@ export async function syncGames(accountId, { store, connectors, now = Date.now }
     const last = await store.lastGameAt('lichess', acc.username);
     games = await conn.fetchRecentGames(acc.username, { since: last ? last + 1 : now() - 7 * 86_400_000, max: 100 });
   } else {
-    const d = new Date(now());
-    const months = [{ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 }];
-    if (d.getUTCDate() <= 2) { const p = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)); months.unshift({ year: p.getUTCFullYear(), month: p.getUTCMonth() + 1 }); }
-    for (const m of months) games.push(...await conn.fetchRecentGames(acc.username, m));
+    // Chess.com est la source prioritaire : reprise incrémentale depuis la dernière partie connue.
+    const last = await store.lastGameAt('chesscom', acc.username);
+    games = await conn.fetchRecentGames(acc.username, {
+      since: last ? last + 1 : now() - 90 * 86_400_000,
+      max: 300,
+      maxMonths: 12,
+    });
   }
   games = games.filter((g) => g.status === 'confirmed').slice(-300);
   const out = games.length ? await store.rpc('save_external_games', { p_account: acc.id, p_games: games }) : { read: 0, added: 0 };
