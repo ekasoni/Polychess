@@ -37,6 +37,7 @@ export default async function analysisPage() {
     moves=moves.slice(0,cursor); positions=positions.slice(0,cursor+1); moves.push(...game.history({verbose:true}).slice(-1).map((m)=>({san:m.san,uci:m.lan,fen:m.after,color:m.color}))); positions.push(game.fen());cursor=moves.length; fenInput.value=game.fen(); renderMoves(); cancelAnalysis();
   }});
   function renderMoves(){
+    if (typeof navCounter !== 'undefined') navCounter.textContent=`${cursor}/${moves.length}`;
     moveList.replaceChildren(...moves.map((move,i)=>h('button',{type:'button',class:`analysis-move${i+1===cursor?' current':''}`,onclick:()=>{cursor=i+1;game=new Chess(positions[cursor]);board.refresh();fenInput.value=game.fen();cancelAnalysis();renderMoves();}},`${Math.floor(i/2)+1}${move.color==='w'?'.':'…'} ${move.san}`)));
   }
   function cancelAnalysis(){ aborter?.abort(); worker?.stop(); aborter=null; }
@@ -48,6 +49,9 @@ export default async function analysisPage() {
     'Erreur':'Le coup entraîne une dégradation nette. Comparez avec la meilleure suite.',
     'Gaffe':'Grosse perte d’évaluation : reprenez la position et cherchez le motif tactique.',
   }[label] || 'Analyse de ce coup.');
+  const pvSan = (fen, pv) => {
+    try { const line = new Chess(fen); return (pv || []).map((uci) => line.move(uciToMove(uci))?.san || '').filter(Boolean); } catch { return []; }
+  };
   const bestSan = (fen, uci) => {
     if (!fen || !uci) return null;
     try { const candidate = new Chess(fen); return candidate.move(uciToMove(uci))?.san || null; } catch { return null; }
@@ -79,7 +83,10 @@ export default async function analysisPage() {
       const result=await worker.analyze(game.fen(),{milliseconds:Number(time.value),multiPV:Number(multipv.value),signal:aborter.signal,onInfo:(line)=>{if(line.multipv===1){updateEvaluation(line.score);status.textContent=`Profondeur ${line.depth} · ${ENGINE_VERSION}`;}}});
       if(result.cancelled)return;
       if(result.lines[0]?.score)updateEvaluation(result.lines[0].score);
-      lines.replaceChildren(...result.lines.map((line)=>h('article',{class:'analysis-line'},h('strong',`#${line.multipv} · ${prettyScore(line.score)}`),h('span',line.pv.join(' ')))));
+      lines.replaceChildren(...result.lines.map((line)=>{
+        const san = pvSan(game.fen(), line.pv);
+        return h('article',{class:'analysis-line analysis-variation'},h('div',{class:'analysis-variation-copy'},h('strong',`#${line.multipv} · ${prettyScore(line.score)}`),h('span',san.join(' ') || line.pv.join(' '))),h('button',{class:'btn ghost sm',type:'button',onclick:()=>{const first=line.pv[0];if(first){const move=uciToMove(first);board.setArrows([{from:move.from,to:move.to,color:'#e6b84c'}]);}}},'Voir'),h('button',{class:'btn ghost sm',type:'button',onclick:()=>{try{const candidate=new Chess(game.fen());for(const uci of line.pv)candidate.move(uciToMove(uci));game=candidate;fenInput.value=game.fen();board.refresh();cancelAnalysis();status.textContent='Variante explorée. Rechargez la partie pour revenir à la position initiale.';}catch(err){status.textContent=err.message;}}},'Explorer'));
+      }));
       lastAnalysis={fen:game.fen(),bestmove:result.bestmove,lines:result.lines,at:new Date().toISOString()};await saveAnalysis([lastAnalysis]);
       status.textContent=`Analyse terminée · ${ENGINE_VERSION} · 1 thread`;
     }catch(e){status.textContent=e.message;}
@@ -139,9 +146,13 @@ export default async function analysisPage() {
   const loadPgn=h('button',{class:'btn ghost sm',type:'button',onclick:()=>{try{const source=headers.Source;const sourceUrl=headers.URL;const result=parsePgn(pgnInput.value);headers={...result.headers,...(source?{Source:source,URL:sourceUrl}:{}),_pgn:pgnInput.value};positions=result.positions;moves=result.moves;cursor=moves.length;game=new Chess(positions[cursor]);fenInput.value=game.fen();board.refresh();renderMoves();cancelAnalysis();importStatus.textContent=`${moves.length} demi-coups importés.`;}catch(e){importStatus.textContent=`PGN invalide : ${e.message}`;}}},'Charger PGN');
   const lichessUrl=h('input',{type:'url',placeholder:'https://lichess.org/abcdefgh','aria-label':'URL de partie Lichess'});
   const importLichess=h('button',{class:'btn ghost sm',type:'button',onclick:async(e)=>{try{const url=new URL(lichessUrl.value);const id=url.pathname.split('/').filter(Boolean)[0];if(url.hostname!=='lichess.org'||! /^[A-Za-z0-9]{8}$/.test(id))throw new Error('Saisissez le lien d’une partie Lichess.');const response=await fetch(`https://lichess.org/game/export/${id}?clocks=false` ,{headers:{Accept:'application/x-chess-pgn'}});if(!response.ok)throw new Error(`Import Lichess refusé (${response.status}).`);pgnInput.value=await response.text();headers={Source:'Lichess',URL:url.href};loadPgn.click();}catch(err){importStatus.textContent=err.message;}}},'Importer');
-  const saveRow=h('div',{class:'row analysis-controls'},time,multipv,runButton,runGameButton,stopButton);
-  const boardStage=h('div',{class:'analysis-board-stage'},evalBar,board.element);
-  const left=h('section',{class:'panel analysis-board-panel'},boardStage,h('div',{class:'analysis-nav'},h('button',{class:'btn ghost sm',type:'button',onclick:()=>{cursor=Math.max(0,cursor-1);game=new Chess(positions[cursor]);board.refresh();fenInput.value=game.fen();renderMoves();cancelAnalysis();}},'←'),h('span',`${cursor}/${moves.length}`),h('button',{class:'btn ghost sm',type:'button',onclick:()=>{cursor=Math.min(moves.length,cursor+1);game=new Chess(positions[cursor]);board.refresh();fenInput.value=game.fen();renderMoves();cancelAnalysis();}},'→')));
+  const flipButton=h('button',{class:'btn ghost sm',type:'button',onclick:()=>board.setFlipped(true)},'Retourner');
+  const clearArrowsButton=h('button',{class:'btn ghost sm',type:'button',onclick:()=>board.clearArrows()},'Effacer flèches');
+  const saveRow=h('div',{class:'row analysis-controls'},time,multipv,runButton,runGameButton,stopButton,flipButton,clearArrowsButton);
+  const boardStage=h('div',{class:'analysis-board-stage'},evalBar,board.element,h('p',{class:'analysis-board-hint'},'Clic droit : case de départ puis case d’arrivée pour dessiner une flèche.'));
+  const navCounter=h('span',{class:'analysis-nav-counter'},`${cursor}/${moves.length}`);
+  const goTo=(index)=>{cursor=Math.max(0,Math.min(moves.length,index));game=new Chess(positions[cursor]);board.refresh();fenInput.value=game.fen();renderMoves();cancelAnalysis();};
+  const left=h('section',{class:'panel analysis-board-panel'},boardStage,h('div',{class:'analysis-nav'},h('button',{class:'btn ghost sm',type:'button',onclick:()=>goTo(0)},'Début'),h('button',{class:'btn ghost sm',type:'button',onclick:()=>goTo(cursor-1)},'←'),navCounter,h('button',{class:'btn ghost sm',type:'button',onclick:()=>goTo(cursor+1)},'→'),h('button',{class:'btn ghost sm',type:'button',onclick:()=>goTo(moves.length)},'Fin')));
   const right=h('aside',{class:'panel analysis-panel'},h('h2','Analyse Stockfish'),evalBox,status,saveRow,progress,lines,h('h3','Coups'),moveList);
   const imports=h('details',{class:'panel analysis-import'},h('summary','Importer une position ou une partie'),h('label',{class:'field'},h('span','Position FEN'),fenInput,h('div',{class:'form-actions'},loadFen)),h('label',{class:'field'},h('span','Partie PGN'),pgnInput,h('div',{class:'form-actions'},loadPgn)),h('label',{class:'field'},h('span','Lien de partie Lichess'),lichessUrl,h('div',{class:'form-actions'},importLichess)),h('input',{type:'file',accept:'.pgn,.txt,text/plain',onchange:async(e)=>{const file=e.target.files?.[0];if(file){pgnInput.value=await file.text();importStatus.textContent=`${file.name} chargé.`;}}}),importStatus);
   const grid=h('div',{class:'analysis-layout'},left,right);
