@@ -7,8 +7,21 @@
 //    ou une URL http(s) complète (données migrées) ; mediaUrl() produit l'URL à afficher.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, MEDIA_PUBLIC_BASE } from '../config.js';
 
-export const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+// Initialisation paresseuse : l'import du module ne doit pas exiger `window`
+// (les tests Node importent ui.js/chess-board.js sans navigateur).
+let _db = null;
+export const db = new Proxy({}, {
+  get(_target, prop) {
+    if (!_db) {
+      _db = globalThis.window?.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      });
+      if (!_db) throw new Error('Supabase n’est pas chargé dans le navigateur.');
+      _db.auth.onAuthStateChange((evt) => { if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(evt)) setTimeout(refreshState, 0); });
+    }
+    const value = _db[prop];
+    return typeof value === 'function' ? value.bind(_db) : value;
+  },
 });
 
 export class ApiError extends Error {
@@ -89,11 +102,10 @@ export async function refreshState() {
       }
     } catch (e) { console.error('refreshState', e); }
   }
-  state.ready = true;
-  emit();
-  return state;
+    state.ready = true;
+    emit();
+    return state;
 }
-db.auth.onAuthStateChange((evt) => { if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(evt)) setTimeout(refreshState, 0); });
 export const signOut = async () => { await db.auth.signOut(); await refreshState(); };
 
 // ------------------------------------------------------------------ paramètres du site (cache court)

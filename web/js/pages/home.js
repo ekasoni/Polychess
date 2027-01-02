@@ -88,6 +88,18 @@ function clubCarousel() {
   return root;
 }
 
+// Raccourcis visibles dès l'arrivée : les parcours en premier.
+const SHORTCUTS = [
+  ['academie/parcours', '🎓', 'Parcours', 'Progresser étape par étape', true],
+  ['academie/puzzles', '🧩', 'Puzzles', 'S’entraîner à la tactique'],
+  ['academie/analyse', '🔍', 'Analyse', 'Revoir ses parties'],
+  ['academie/entrainement', '♞', 'Jouer', 'Contre Stockfish'],
+  ['academie/videos', '▶️', 'Vidéos', 'Cours et playlists'],
+  ['tournois', '🏆', 'Tournois', 'Dates et résultats'],
+];
+const quickAccess = () => h('nav', { class: 'wrap quick-access', 'aria-label': 'Accès rapide' }, SHORTCUTS.map(([path, icon, title, text, main]) =>
+  h('a', { class: main ? 'quick-card main' : 'quick-card', href: `#/${path}` }, h('span', { class: 'quick-icon', 'aria-hidden': 'true' }, icon), h('strong', title), h('small', text))));
+
 export default async () => {
   const periodEnd = new Date();
   const periodStart = new Date(periodEnd.getTime() - 30 * 864e5);
@@ -158,7 +170,7 @@ export default async () => {
       h('time', { class: 'home-featured-event-date' }, `Terminé le ${featuredEvent.date}`)),
     h('a', { class: 'btn home-featured-event-link', href: featuredEvent.url, target: '_blank', rel: 'noopener noreferrer' }, 'Voir le tournoi sur Tornelo', h('span', { 'aria-hidden': 'true' }, ' ↗'))) : null;
 
-  return h('div', null, hero, progression, featuredEventCard, clubCarousel(),
+  return h('div', null, quickAccess(), hero, featuredEventCard, progression, clubCarousel(),
     section('Prochains tournois', tournaments.length ? h('ul', { class: 'fixtures' }, tournaments.map(fixture)) : emptyState('Aucun tournoi annoncé', 'Le prochain rendez-vous sera publié ici.'), h('a', { href: '#/tournois' }, 'Tous les tournois')),
     section('La vie du club en images', h('div', { class: 'home-slideshow' },
       h('p', { class: 'small home-slideshow-intro' }, 'Quelques moments du Tournoi Bingane 2025, entre concentration, compétition et convivialité.'),

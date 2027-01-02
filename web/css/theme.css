@@ -63,3 +63,27 @@
 /* Boutons dorés de « Nuit et or » aussi en mode clair. */
 @media (prefers-color-scheme: light) { :root[data-palette="a"]:not([data-theme="dark"]) { --brand-action:#c9a24b; --brand-action-hover:#e0bd6a; --on-brand-action:#121c30; } }
 :root[data-palette="a"][data-theme="light"] { --brand-action:#c9a24b; --brand-action-hover:#e0bd6a; --on-brand-action:#121c30; }
+/* Vignette des playlists : YouTube ne fournit pas d'image à partir du seul identifiant. */
+.playlist-thumb { position:relative; display:grid; place-items:end start; aspect-ratio:16/9; border-radius:10px; overflow:hidden; padding:12px; margin-bottom:10px; color:#fff; font-weight:700;
+  background:linear-gradient(to top,rgba(0,0,0,.75),transparent 60%), conic-gradient(var(--board-dark) 25%,var(--board-light) 0 50%,var(--board-dark) 0 75%,var(--board-light) 0) 0 0/64px 64px; }
+.playlist-thumb::before { content:"▶"; position:absolute; top:50%; left:50%; translate:-50% -50%; width:56px; height:56px; display:grid; place-items:center; border-radius:50%; background:rgba(0,0,0,.7); }
+/* Accueil : raccourcis. */
+.quick-access { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; padding-block:20px; }
+.quick-card { display:grid; gap:4px; padding:16px; border-radius:14px; background:var(--coal); border:1px solid var(--line); color:var(--bone); text-decoration:none; }
+.quick-card small { color:var(--dim); }
+.quick-icon { font-size:1.8rem; }
+.quick-card.main { grid-column:1/-1; background:var(--brand-action); color:var(--on-brand-action); }
+.quick-card.main small { color:inherit; }
+/* Rapport d'analyse. */
+.move-table { width:100%; border-collapse:collapse; text-align:center; }
+.move-table th, .move-table td { padding:8px 4px; border-bottom:1px solid var(--line); }
+.move-table tbody th { font-weight:500; text-align:left; }
+.move-mark { display:inline-grid; place-items:center; width:26px; height:26px; margin-right:8px; border-radius:50%; color:#fff; font-weight:700; font-size:.8rem; }
+/* Deux colonnes compactes sur téléphone, cinq sur grand écran. */
+.quick-access { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding-block:12px; }
+.quick-card { grid-template-columns:auto minmax(0,1fr); align-items:center; column-gap:10px; padding:10px; }
+.quick-card .quick-icon { grid-row:span 2; font-size:1.5rem; }
+.quick-card small { font-size:.75rem; line-height:1.25; }
+.quick-card.main { grid-column:1/-1; }
+@media (min-width:800px) { .quick-access { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+nav.wrap.quick-access { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } @media (min-width:800px) { nav.wrap.quick-access { grid-template-columns:repeat(5,minmax(0,1fr)); } }

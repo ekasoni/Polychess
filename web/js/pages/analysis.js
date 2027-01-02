@@ -117,11 +117,16 @@ export default async function analysisPage() {
             h('div',{class:'analysis-accuracy-card'},h('span',headers.Black||'Noirs'),h('strong',pct(lastAnalysis.summary.blackAccuracy)))),
           graph,
           h('strong','Répartition des coups'),
-          h('div',{class:'analysis-category-grid'},...Object.entries(counts).map(([label,count])=>h('div',{class:'analysis-category-card'},h('span',label),h('strong',String(count))))),
+          h('table',{class:'move-table'},
+            h('thead',h('tr',h('th','Blancs'),h('th','Appréciation'),h('th','Noirs'))),
+            h('tbody',[['Meilleur coup','★','#3f9f5a'],['Excellent','!','#5aa86b'],['Bon coup','✓','#7d9b6a'],['Imprécision','?!','#c99a12'],['Erreur','?','#d97a2b'],['Gaffe','??','#c83c3c']].map(([label,mark,tone])=>{
+              const of=(color)=>String(judged.filter(x=>x.color===color&&x.label===label).length);
+              return h('tr',h('td',of('w')),h('th',{scope:'row'},h('span',{class:'move-mark',style:{background:tone}},mark),label),h('td',of('b')));
+            }))),
           h('strong','Moments à revoir'),
           ...(keyMoments.length?keyMoments.map(x=>h('article',{class:'analysis-move-review'},h('div',{class:'analysis-review-heading'},h('strong',`${Math.ceil(x.ply/2)}${x.color==='w'?'.':'…'} ${x.san}`),h('span',x.label),h('b',`−${Math.round(x.cpLoss)} cp`)),h('p',x.bestSan?`Alternative Stockfish : ${x.bestSan}. ${moveComment(x.label)}`:moveComment(x.label)))):[h('p',{class:'dim'},'Aucun moment critique détecté dans cette analyse.')]),
           h('strong','Analyse coup par coup'),
-          ...judged.map(x=>h('article',{class:`analysis-move-review review-${x.label==='Gaffe'?'blunder':x.label==='Erreur'?'mistake':x.label==='Imprécision'?'inaccuracy':x.label==='Meilleur coup'?'best':'good'`},
+          ...judged.map(x=>h('article',{class:`analysis-move-review review-${x.label==='Gaffe'?'blunder':x.label==='Erreur'?'mistake':x.label==='Imprécision'?'inaccuracy':x.label==='Meilleur coup'?'best':'good'}`},
             h('div',{class:'analysis-review-heading'},h('strong',`${Math.ceil(x.ply/2)}${x.color==='w'?'.':'…'} ${x.san}`),h('span',x.label),h('b',pct(x.accuracy))),
             h('p',moveComment(x.label)),
             x.bestSan&&x.label!=='Meilleur coup'?h('p',{class:'analysis-best-alternative'},`Meilleure alternative : ${x.bestSan}`):null))));

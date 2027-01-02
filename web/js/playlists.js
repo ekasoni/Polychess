@@ -14,9 +14,11 @@ const PLAYLISTS = [
 // Le lecteur n'est chargé qu'à l'ouverture, pour épargner la connexion.
 const playlist = ([id, title, theme, lang]) => {
   const slot = h('div');
-  return h('div', { class: 'panel' }, h('h3', title), h('p', `${theme} · ${lang}`), h('button', { class: 'btn sm', type: 'button', onclick: (e) => {
+  slot.append(h('div', { class: 'playlist-thumb', 'aria-hidden': 'true' }, h('span', title)));
+  return h('div', { class: 'panel' }, slot, h('h3', title), h('p', `${theme} · ${lang}`), h('button', { class: 'btn sm', type: 'button', onclick: (e) => {
     e.currentTarget.remove();
+    slot.replaceChildren();
     slot.append(h('iframe', { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${id}&playsinline=1&rel=0`, title, allow: 'fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin', style: { width: '100%', aspectRatio: '16/9', border: '0' } }));
-  } }, 'Regarder la playlist'), slot);
+  } }, 'Regarder la playlist'));
 };
 export const playlists = () => h('div', { class: 'wrap section' }, h('h2', 'Chaînes et playlists'), h('div', { class: 'grid' }, PLAYLISTS.map(playlist)));
