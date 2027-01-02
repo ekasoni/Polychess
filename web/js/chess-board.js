@@ -165,6 +165,7 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
     refresh: render,
     setArrows: (value = []) => { arrows = Array.isArray(value) ? value.filter((item) => item?.from && item?.to) : []; arrowOrigin = null; render(); },
     clearArrows: () => { arrows = []; arrowOrigin = null; render(); },
+    toggleFlipped: () => { flipState = !flipState; selected = null; legal = []; focusSquare = flipState ? 'h1' : 'a8'; render(); },
     setFlipped: (value) => {
       flipState = !!value;
       selected = null;
