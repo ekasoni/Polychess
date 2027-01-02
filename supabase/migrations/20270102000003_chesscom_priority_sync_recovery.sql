@@ -95,3 +95,11 @@ begin
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-worker-secret', v_secret),
     body := '{}'::jsonb, timeout_milliseconds := 5000);
 end $$;
+
+-- Persist manual sync failures and apply the same cooldown to prevent provider rate-limit loops.
+create or replace function public.account_sync_error(p_account bigint, p_message text) returns void
+language sql security definer set search_path = public as $$
+  update public.external_accounts
+     set last_error = left(p_message, 500), last_checked_at = now()
+   where id = p_account
+$$;
