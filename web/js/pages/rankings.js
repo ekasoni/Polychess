@@ -122,7 +122,7 @@ function methodDetails() {
   return h('details', { class: 'rank-v2-method' },
     h('summary', 'Méthodologie et définitions'),
     h('div', { class: 'rank-v2-method-body' },
-      h('p', null, h('strong', 'Elo PolyChess de référence : '), 'moyenne des cotes Chess.com et Lichess disponibles pour la cadence sélectionnée. Une donnée absente est indiquée « — »; une cote provisoire ou ancienne reste signalée. La vue Général reprend l’agrégat des cadences calculé par le RPC existant; Bullet, Blitz et Rapide restent consultables séparément.'),
+      h('p', null, h('strong', 'Elo PolyChess de référence : '), 'cote Chess.com prioritaire pour la cadence sélectionnée ; la cote Lichess sert de repli si aucun classement Chess.com n’est disponible. Une donnée absente est indiquée « — »; une cote provisoire ou ancienne reste signalée. La vue Général reprend l’agrégat des cadences calculé par le RPC existant; Bullet, Blitz et Rapide restent consultables séparément.'),
       h('p', null, h('strong', 'Points PolyFun : '), 'crédits distincts de l’Elo, attribués selon le barème des tournois validés. Ils ne servent pas à calculer la colonne Elo.'),
       h('p', null, h('strong', 'Évolution Elo : '), 'points gagnés ou perdus sur la plage choisie, calculés depuis les snapshots réels. Le tiret indique que les relevés conservés ne permettent pas de calculer une variation fiable.'),
       h('p', null, h('strong', 'Mouvements de rang : '), 'variation de rang comparée aux snapshots mensuels conservés; elle est indépendante de la période Elo sélectionnée.'),
