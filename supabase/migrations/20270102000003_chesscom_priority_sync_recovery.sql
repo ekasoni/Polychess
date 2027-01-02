@@ -64,10 +64,10 @@ end $$;
 -- Only the service-role Edge Function can validate the Vault-held worker secret.
 create or replace function public.worker_authorize(p_secret text)
 returns boolean
-language sql stable security definer
-set search_path = public, vault, pg_temp as $$
+language sql stable security invoker
+set search_path = public, vault, pg_temp as $
   select coalesce(
-    current_setting('request.jwt.claim.role', true) = 'service_role'
+    current_user = 'service_role'
     and p_secret is not null
     and exists (
       select 1 from vault.decrypted_secrets
