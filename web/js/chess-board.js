@@ -154,8 +154,6 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
       board.append(overlay);
     }
 
-    if (restoreFocus)
-
     if (restoreFocus) board.querySelector(`[data-square="${targetSquare}"]`)?.focus({ preventScroll: true });
   }
 
