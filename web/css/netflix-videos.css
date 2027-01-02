@@ -1,0 +1,92 @@
+/* Vidéothèque façon Netflix : hero plein écran, rangées horizontales,
+   cartes 16/9 avec badges et lecture au survol. Chargée après academy.css ;
+   préfixée html body comme les autres feuilles récentes. */
+html body .nf-page { max-width: none; padding: 0 0 8px; }
+html body .nf-top { padding-top: 28px; }
+html body .nf-top h1 { font-size: clamp(2rem, 5vw, 3.4rem); margin: .2rem 0 .4rem; }
+html body .nf-top p { color: var(--dim); margin: 0; max-width: 62ch; }
+
+/* ---------- Hero « à la une » ---------- */
+html body .nf-hero { position: relative; min-height: min(62vh, 560px); display: flex; align-items: flex-end; overflow: hidden; margin-top: 10px; background: var(--coal, #141a21); }
+html body .nf-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html body .nf-hero-shade { position: absolute; inset: 0; background:
+  linear-gradient(90deg, rgba(5,8,12,.88) 0%, rgba(5,8,12,.55) 45%, rgba(5,8,12,.12) 78%, transparent 100%),
+  linear-gradient(0deg, var(--bg, #0d1117) 0%, transparent 34%); }
+html body .nf-hero-content { position: relative; z-index: 1; width: min(1240px, 100%); margin: 0 auto; padding: clamp(90px, 16vh, 170px) 20px 34px; color: #fff; }
+html body .nf-eyebrow { display: inline-block; font: 700 .78rem/1 var(--font-display, "Space Grotesk", sans-serif); letter-spacing: .22em; text-transform: uppercase; color: #ffd75e; }
+html body .nf-hero-content h1 { font-size: clamp(1.7rem, 4.6vw, 3.6rem); line-height: 1.08; margin: .55rem 0 .7rem; max-width: 22ch; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+html body .nf-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; font-size: .92rem; }
+html body .nf-hero-meta svg { width: 15px; height: 15px; vertical-align: -2px; }
+html body .nf-hero-channel { color: rgba(255,255,255,.82); }
+html body .nf-hero-desc { margin: .7rem 0 0; max-width: 58ch; color: rgba(255,255,255,.9); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html body .nf-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+html body .nf-btn-play, html body .nf-btn-info { display: inline-flex; align-items: center; gap: 9px; padding: 13px 26px; border-radius: 6px; font: 700 1.02rem/1 var(--font-display, "Space Grotesk", sans-serif); text-decoration: none; transition: transform .15s ease, background .15s ease, opacity .15s ease; }
+html body .nf-btn-play { background: #fff; color: #0a0d11; }
+html body .nf-btn-play svg { width: 20px; height: 20px; }
+html body .nf-btn-play:hover { background: rgba(255,255,255,.78); color: #0a0d11; transform: scale(1.03); }
+html body .nf-btn-info { background: rgba(109,109,110,.65); color: #fff; backdrop-filter: blur(6px); }
+html body .nf-btn-info:hover { background: rgba(109,109,110,.45); color: #fff; transform: scale(1.03); }
+html body .nf-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 4px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.28); font-size: .8rem; font-weight: 600; }
+html body .nf-badge-level { color: #ffd75e; border-color: rgba(255,215,94,.55); }
+
+/* ---------- Rangées défilantes ---------- */
+html body .nf-browse { display: grid; gap: 6px; padding-bottom: 18px; }
+html body .nf-row { margin-top: 26px; min-width: 0; }
+html body .nf-row-head { width: min(1240px, 100%); margin: 0 auto; padding: 0 20px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+html body .nf-row-head h2 { font-size: clamp(1.15rem, 2.4vw, 1.55rem); margin: 0; }
+html body .nf-row-nav { display: inline-flex; gap: 6px; opacity: 0; transition: opacity .18s ease; }
+html body .nf-row:hover .nf-row-nav, html body .nf-row:focus-within .nf-row-nav { opacity: 1; }
+html body .nf-nav-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--coal); color: var(--bone); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+html body .nf-nav-btn:hover { border-color: var(--gold); color: var(--gold); }
+html body .nf-viewport { width: min(1240px, 100%); margin: 0 auto; padding: 0 20px; }
+html body .nf-track { display: flex; gap: 10px; overflow-x: auto; padding: 14px 2px 18px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+html body .nf-track:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- Cartes vidéo ---------- */
+html body .nf-card { position: relative; flex: 0 0 clamp(230px, 26vw, 320px); scroll-snap-align: start; display: block; text-decoration: none; color: var(--bone); background: var(--coal); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+html body .nf-card:hover, html body .nf-card:focus-visible { transform: translateY(-4px) scale(1.02); border-color: var(--gold); color: var(--bone); box-shadow: 0 14px 34px rgba(0,0,0,.4); z-index: 2; }
+html body .nf-card-media { position: relative; display: block; aspect-ratio: 16/9; background: var(--slate, #1c242e); overflow: hidden; }
+html body .nf-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s ease; }
+html body .nf-card:hover .nf-card-media img { transform: scale(1.06); }
+html body .nf-card-play { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(0deg, rgba(0,0,0,.5), rgba(0,0,0,.08) 55%); opacity: 0; transition: opacity .18s ease; }
+html body .nf-card:hover .nf-card-play, html body .nf-card:focus-visible .nf-card-play { opacity: 1; }
+html body .nf-card-play svg { width: 52px; height: 52px; padding: 13px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); background: rgba(10,13,17,.55); color: #fff; }
+html body .nf-card-duration { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; background: rgba(0,0,0,.68); color: #fff; font-size: .74rem; font-weight: 600; }
+html body .nf-card-duration svg { width: 12px; height: 12px; }
+html body .nf-card-rank { position: absolute; left: 10px; bottom: -6px; font: 700 3.4rem/1 var(--font-display, "Space Grotesk", sans-serif); color: transparent; -webkit-text-stroke: 2px rgba(255,215,94,.9); text-shadow: none; pointer-events: none; }
+html body .nf-card-copy { display: grid; gap: 5px; padding: 12px 14px 14px; min-width: 0; }
+html body .nf-card-copy strong { font-size: .98rem; line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html body .nf-card-level { color: var(--gold); font: 700 .66rem/1.3 var(--font-display, "Space Grotesk", sans-serif); letter-spacing: .1em; text-transform: uppercase; }
+html body .nf-card-channel { color: var(--dim); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Filtres + grille de résultats ---------- */
+html body .nf-filters { margin: 22px auto 4px; }
+html body .nf-count { margin: 10px auto 0; }
+html body .nf-results h2 { margin-top: 6px; }
+html body .nf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 18px; }
+html body .nf-grid .nf-card { flex: none; }
+
+/* ---------- Page lecture vidéo (accents Netflix) ---------- */
+html body .academy-player-host { border-radius: 10px; overflow: hidden; box-shadow: 0 18px 44px rgba(0,0,0,.38); }
+
+/* ---------- Playlists (rangée bas de page) ---------- */
+html body .nf-playlists-row { margin-top: 18px; padding-bottom: 26px; }
+html body .nf-playlist-card { flex-basis: clamp(260px, 30vw, 360px); }
+html body .nf-playlist-media { position: relative; aspect-ratio: 16/9; background: var(--slate, #1c242e); overflow: hidden; }
+html body .nf-playlist-media iframe { display: block; width: 100%; height: 100%; border: 0; }
+html body .nf-playlist-thumb { position: absolute; inset: 0; margin: 0; border-radius: 0; }
+html body .nf-playlist-card:hover .nf-card-play { opacity: 1; }
+html body .nf-playlist-live .nf-card-play { display: none; }
+
+@media (max-width: 760px) {
+  html body .nf-hero { min-height: 52vh; }
+  html body .nf-hero-content { padding: 84px 16px 26px; }
+  html body .nf-hero-desc { -webkit-line-clamp: 2; }
+  html body .nf-row-nav { opacity: 1; }
+  html body .nf-card { flex-basis: min(72vw, 280px); }
+  html body .nf-viewport, html body .nf-row-head { padding: 0 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .nf-card, html body .nf-card-media img, html body .nf-btn-play, html body .nf-btn-info { transition: none; }
+  html body .nf-card:hover, html body .nf-card:focus-visible, html body .nf-card:hover .nf-card-media img { transform: none; }
+}
