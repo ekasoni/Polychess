@@ -8,9 +8,11 @@ import { CORS, json, safeEqual } from '../_shared/http.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-  const secret = Deno.env.get('WORKER_SECRET') ?? '';
-  if (!secret || !safeEqual(req.headers.get('x-worker-secret') ?? '', secret)) return json({ error: 'interdit' }, 403);
+  const secret = req.headers.get('x-worker-secret') ?? '';
+  if (!secret) return json({ error: 'interdit' }, 403);
   const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data: authorized, error: authError } = await client.rpc('worker_authorize', { p_secret: secret });
+  if (authError || authorized !== true) return json({ error: 'interdit' }, 403);
   const connectors = createConnectors({ userAgent: Deno.env.get('USER_AGENT') ?? undefined, lichessToken: Deno.env.get('LICHESS_TOKEN') ?? null });
   try {
     const stats = await runWorker({ store: createSupabaseStore(client), connectors, discordWebhook: Deno.env.get('DISCORD_WEBHOOK_URL') ?? null, budgetMs: 100_000 });
