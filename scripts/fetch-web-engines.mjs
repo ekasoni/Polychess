@@ -29,6 +29,10 @@ for (const [name, expected] of engineFiles) {
   await writeFile(destination, bytes);
 }
 
+// Stockfish.js resolves its companion WASM as `stockfish.wasm` by default.
+// Keep this compatibility filename in sync with the versioned asset on every install/build.
+await copyFile(join(engineDir, 'stockfish-18-lite-single.wasm'), join(engineDir, 'stockfish.wasm'));
+
 let chess;
 for (const candidate of [join(root, 'node_modules', 'chess.js'), join(web, 'node_modules', 'chess.js')]) {
   try { await access(join(candidate, 'dist', 'esm', 'chess.js')); chess = candidate; break; } catch { /* try the other install root */ }
