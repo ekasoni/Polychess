@@ -1,7 +1,7 @@
-import { h, fmtNum, emptyState } from '../ui.js';
+import { h, fmtNum, fmtDate, fmtDateTime, emptyState, link, T_STATUS, FORMAT, VENUE, CATEGORY, PLATFORM } from '../ui.js';
 import { q, db, rpc, siteSettings, mediaUrl, state } from '../api.js';
 import { icon } from '../icons.js';
-import { ladder, fixture, newsItem, section, publishedNews, rankingRows } from './_common.js';
+import { ladder, section, publishedNews, rankingRows } from './_common.js';
 import { archiveGallery } from './gallery-archive.js';
 import { galleryCarousel } from './gallery-carousel.js';
 import { TOURNAMENT_ARCHIVE } from './tournament-archive.js';
@@ -72,7 +72,7 @@ function clubCarousel() {
   const stop = () => clearInterval(timer);
   const start = () => { stop(); timer = setInterval(() => render(index + 1), 6500); };
   CLUB_STORIES.forEach((story, i) => dots.append(h('button', { type: 'button', role: 'tab', 'aria-label': `Afficher ${story.title}`, 'aria-selected': String(i === 0), tabIndex: i === 0 ? 0 : -1, onclick: () => { render(i); start(); } }, String(i + 1).padStart(2, '0'))));
-  const root = h('section', { class: 'club-carousel-section', 'aria-labelledby': 'club-stories-title', onmouseenter: stop, onmouseleave: start, onfocusin: stop, onfocusout: (e) => { if (!root.contains(e.relatedTarget)) start(); } },
+  const root = h('section', { class: 'club-carousel-section home-reveal', 'aria-labelledby': 'club-stories-title', onmouseenter: stop, onmouseleave: start, onfocusin: stop, onfocusout: (e) => { if (!root.contains(e.relatedTarget)) start(); } },
     h('div', { class: 'wrap' },
       h('div', { class: 'section-head' },
         h('div', null, h('span', { class: 'eyebrow' }, 'Dans les archives du club'), h('h2', { id: 'club-stories-title' }, 'Polychess, en mouvement')),
@@ -103,14 +103,138 @@ const SHORTCUTS = [
 const quickAccess = () => h('nav', { class: 'wrap quick-access', 'aria-label': 'Accès rapide' }, SHORTCUTS.map(([path, iconName, title, main]) =>
   h('a', { class: main ? 'quick-card main' : 'quick-card', href: `#/${path}` }, h('span', { class: 'quick-icon' }, icon(iconName)), title)));
 
+/* ---------- composants éditoriaux de la refonte ---------- */
+
+const metaLine = (...items) => h('div', { class: 'home-meta-line' }, items.filter(Boolean));
+
+const newsMeta = (n) => metaLine(
+  n.category ? h('span', { class: 'home-category' }, n.category) : null,
+  h('span', null, icon('calendar'), fmtDate(n.published_at ?? n.created_at)));
+
+function announceMain(n) {
+  const img = mediaUrl(n.image);
+  return h('a', { class: 'home-announce-main', href: `#/actualites/${n.slug}` },
+    img ? h('img', { src: img, alt: '', loading: 'lazy' }) : null,
+    h('div', { class: 'home-announce-main-body' },
+      newsMeta(n),
+      h('h3', n.title),
+      n.excerpt ? h('p', n.excerpt) : null));
+}
+
+function announceItem(n) {
+  const img = mediaUrl(n.image);
+  return h('a', { class: 'home-announce-item', href: `#/actualites/${n.slug}` },
+    img ? h('img', { src: img, alt: '', loading: 'lazy' }) : h('div', { class: 'home-announce-ph', 'aria-hidden': 'true' }),
+    h('div', null, newsMeta(n), h('h3', n.title)));
+}
+
+function newsCard(n) {
+  const img = mediaUrl(n.image);
+  return h('a', { class: 'home-news-card', href: `#/actualites/${n.slug}` },
+    img ? h('img', { src: img, alt: '', loading: 'lazy' }) : h('div', { class: 'home-news-ph', 'aria-hidden': 'true' }),
+    h('div', { class: 'home-news-card-body' },
+      newsMeta(n),
+      h('h3', n.title),
+      n.excerpt ? h('p', n.excerpt) : null));
+}
+
+const tournamentMeta = (t) => metaLine(
+  t.starts_at ? h('span', null, icon('calendar'), fmtDateTime(t.starts_at)) : null,
+  t.location ? h('span', null, icon('pin'), t.location) : (t.venue ? h('span', null, icon('pin'), VENUE[t.venue] ?? t.venue) : null),
+  (t.format_label || t.format) ? h('span', null, t.format_label || FORMAT[t.format]) : null,
+  t.category ? h('span', null, CATEGORY[t.category] ?? t.category) : null,
+  t.platform ? h('span', null, PLATFORM[t.platform] ?? t.platform) : null);
+
+const placesLine = (t) => {
+  if (t.registered == null && !t.max_participants) return null;
+  return h('span', { class: 'home-places' }, icon('users'), t.max_participants ? `${t.registered ?? 0} / ${t.max_participants} inscrits` : `${t.registered ?? 0} inscrits`);
+};
+
+function tournamentFeatured(t) {
+  const img = mediaUrl(t.image);
+  const [lbl, tone] = T_STATUS[t.status] ?? [t.status, ''];
+  const pct = t.max_participants ? Math.min(100, Math.round(((t.registered ?? 0) / t.max_participants) * 100)) : null;
+  return h('article', { class: 'home-tournament-featured' },
+    img ? h('img', { src: img, alt: '', loading: 'lazy' }) : null,
+    h('div', { class: 'home-tournament-featured-body' },
+      h('span', { class: 'home-featured-badge' }, icon('trophy'), 'Prochain grand événement'),
+      h('h3', null, link(`/tournois/${t.slug}`, t.name)),
+      tournamentMeta(t),
+      t.description ? h('p', t.description) : null,
+      pct != null ? h('div', { class: 'home-progress', 'aria-hidden': 'true' }, h('span', { style: { width: pct + '%' } })) : null,
+      h('div', { class: 'home-card-foot' },
+        h('span', { class: `badge ${tone}` }, lbl),
+        placesLine(t),
+        h('a', { class: 'home-card-link', href: `#/tournois/${t.slug}` }, 'Détails et inscriptions', icon('arrowRight')))));
+}
+
+function tournamentCard(t) {
+  const img = mediaUrl(t.image);
+  const [lbl, tone] = T_STATUS[t.status] ?? [t.status, ''];
+  return h('article', { class: 'home-tournament-card' },
+    img ? h('img', { src: img, alt: '', loading: 'lazy' }) : null,
+    h('div', { class: 'home-tournament-card-body' },
+      h('h3', null, link(`/tournois/${t.slug}`, t.name)),
+      tournamentMeta(t),
+      t.description ? h('p', t.description) : null,
+      h('div', { class: 'home-card-foot' },
+        h('span', { class: `badge ${tone}` }, lbl),
+        placesLine(t),
+        h('a', { class: 'home-card-link', href: `#/tournois/${t.slug}` }, 'Détails', icon('arrowRight')))));
+}
+
+function resultCard(t, podium) {
+  const rows = podium ?? [];
+  return h('article', { class: 'home-result-card' },
+    h('h3', null, link(`/tournois/${t.slug}`, t.name)),
+    metaLine(
+      (t.completed_at || t.starts_at) ? h('span', null, icon('calendar'), fmtDate(t.completed_at ?? t.starts_at)) : null,
+      (t.format_label || t.format) ? h('span', null, t.format_label || FORMAT[t.format]) : null,
+      t.registered != null ? h('span', null, icon('users'), `${t.registered} participants`) : null),
+    t.winner ? h('p', { class: 'home-winner' }, icon('trophy'), `Vainqueur : ${t.winner}`) : null,
+    rows.length ? h('ol', { class: 'home-podium' }, rows.map((r) => h('li', null,
+      h('span', { class: 'home-podium-rank' }, r.rank),
+      h('strong', r.username ?? 'Joueur'),
+      r.score != null ? h('span', { class: 'home-podium-score' }, `${fmtNum(r.score, 1)} pts`) : null))) : null,
+    h('div', { class: 'home-card-foot' },
+      h('span', { class: 'badge' }, 'Terminé'),
+      h('a', { class: 'home-card-link', href: `#/tournois/${t.slug}` }, 'Classement complet', icon('arrowRight'))));
+}
+
+const archiveRow = (event) => h('li', null,
+  h('span', { class: 'home-archive-title' }, event.title),
+  h('span', { class: 'home-archive-meta' }, [event.season ? `Saison ${event.season}` : null, event.date ?? null, event.format ?? null, event.source ?? null].filter(Boolean).join(' · ')),
+  event.url ? h('a', { class: 'home-archive-link', href: event.url, target: '_blank', rel: 'noopener noreferrer' }, `Voir sur ${event.source ?? 'la plateforme'}`, icon('arrowRight')) : null);
+
+const homeSection = (eyebrow, title, body, moreHref, moreLabel) => {
+  const s = section(title, body, moreHref ? h('a', { class: 'home-more-link', href: moreHref }, moreLabel, icon('arrowRight')) : null);
+  s.classList.add('home-section', 'home-reveal');
+  const head = s.querySelector('.section-head h2');
+  if (head && eyebrow) {
+    const block = h('div', { class: 'home-section-title' }, h('span', { class: 'home-eyebrow' }, eyebrow), head);
+    s.querySelector('.section-head').prepend(block);
+  }
+  return s;
+};
+
+function observeReveals(root) {
+  const els = root.querySelectorAll('.home-reveal:not(.is-visible)');
+  if (!els.length || !('IntersectionObserver' in globalThis)) { els.forEach((el) => el.classList.add('is-visible')); return; }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+  }, { threshold: 0.08 });
+  els.forEach((el) => io.observe(el));
+}
+
 export default async () => {
   const periodEnd = new Date();
   const periodStart = new Date(periodEnd.getTime() - 30 * 864e5);
-  const [site, topResult, tournaments, news, sponsors, counts, recentProgression] = await Promise.all([
+  const [site, topResult, upcoming, finished, news, sponsors, counts, recentProgression] = await Promise.all([
     siteSettings().catch(() => ({})),
     rankingRows({ p_limit: 8 }).catch(() => []),
-    q(db.from('tournament_overview').select('*').in('status', ['published', 'registration_open', 'registration_closed', 'in_progress', 'awaiting_results']).order('starts_at').limit(4)).catch(() => []),
-    publishedNews(4).catch(() => []),
+    q(db.from('tournament_overview').select('*').in('status', ['published', 'registration_open', 'registration_closed', 'in_progress', 'awaiting_results']).order('starts_at').limit(7)).catch(() => []),
+    q(db.from('tournament_overview').select('*').eq('status', 'completed').order('completed_at', { ascending: false, nullsFirst: false }).order('starts_at', { ascending: false }).limit(3)).catch(() => []),
+    publishedNews(7).catch(() => []),
     q(db.from('sponsors').select('id,name,logo,website').eq('is_active', true).order('sort_order').limit(12)).catch(() => []),
     Promise.all([
       db.from('players').select('id', { count: 'exact', head: true }),
@@ -134,8 +258,15 @@ export default async () => {
         h('strong', { class: Number(row.gain) < 0 ? 'is-down' : 'is-up' }, (Number(row.gain) > 0 ? '+' : Number(row.gain) < 0 ? '−' : '') + fmtNum(Math.abs(Number(row.gain))) + ' Elo')))),
       h('a', { href: '#/classements' }, 'Explorer les périodes'));
   })();
+  progression.classList.add('home-reveal');
   const accountTarget = state.player ? '/mon-espace/comptes' : '/mon-espace';
   const accountLabel = state.player ? 'Gérer mes comptes' : 'Lier Chess.com / Lichess';
+
+  // Podiums réels des tournois terminés (requête par tournoi, masqués si absents).
+  const podiums = {};
+  await Promise.all((finished ?? []).map(async (t) => {
+    podiums[t.id] = await q(db.from('tournament_standings').select('rank,username,score').eq('tournament_id', t.id).order('rank').limit(3)).catch(() => []);
+  }));
 
   const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
   const heroVideo = reduceMotion ? null : (() => {
@@ -164,25 +295,59 @@ export default async () => {
       h('div', { class: 'hero-ranking-head' }, h('div', null, h('span', { class: 'hero-ranking-kicker' }, 'À suivre'), h('h2', 'Le classement du club')), h('a', { class: 'hero-ranking-more', href: '#/classements' }, 'Tout voir ', h('span', { 'aria-hidden': 'true' }, '↗'))),
       top.length ? ladder(top.slice(0, 3)) : emptyState('Aucun joueur public', 'Les joueurs apparaîtront ici dès la publication de leurs profils.'))));
 
-  const featuredEvent = TOURNAMENT_ARCHIVE.find((event) => event.id === 'grand8-2026');
-  const featuredEventCard = featuredEvent ? h('section', { class: 'wrap home-featured-event', 'aria-labelledby': 'home-featured-event-title' },
-    h('div', { class: 'home-featured-event-copy' },
-      h('span', { class: 'home-featured-event-kicker' }, 'Tournoi passé · saison 2026'),
-      h('h2', { id: 'home-featured-event-title' }, featuredEvent.title),
-      h('p', featuredEvent.description),
-      h('time', { class: 'home-featured-event-date' }, `Terminé le ${featuredEvent.date}`)),
-    h('a', { class: 'btn home-featured-event-link', href: featuredEvent.url, target: '_blank', rel: 'noopener noreferrer' }, 'Voir le tournoi sur Tornelo', h('span', { 'aria-hidden': 'true' }, ' ↗'))) : null;
+  const upcomingList = upcoming ?? [];
+  const featuredTournament = upcomingList.find((t) => t.status === 'registration_open') ?? upcomingList[0] ?? null;
+  const otherTournaments = upcomingList.filter((t) => t !== featuredTournament).slice(0, 6);
 
-  return h('div', null, quickAccess(), hero, featuredEventCard, progression, clubCarousel(),
-    section('Prochains tournois', tournaments.length ? h('ul', { class: 'fixtures' }, tournaments.map(fixture)) : emptyState('Aucun tournoi annoncé', 'Le prochain rendez-vous sera publié ici.'), h('a', { href: '#/tournois' }, 'Tous les tournois')),
+  const tournamentsSection = upcomingList.length
+    ? homeSection('À venir', 'Prochains tournois',
+        h('div', null,
+          featuredTournament ? tournamentFeatured(featuredTournament) : null,
+          otherTournaments.length ? h('div', { class: 'home-tournament-grid' }, otherTournaments.map(tournamentCard)) : null),
+        '#/tournois', 'Tous les tournois')
+    : homeSection('À venir', 'Prochains tournois', emptyState('Aucun tournoi annoncé', 'Le prochain rendez-vous sera publié ici.'), '#/tournois', 'Tous les tournois');
+
+  const finishedList = finished ?? [];
+  const archivesBody = h('div', null,
+    finishedList.length ? h('div', { class: 'home-tournament-grid' }, finishedList.map((t) => resultCard(t, podiums[t.id]))) : null,
+    TOURNAMENT_ARCHIVE.length ? h('ul', { class: 'home-archive-list', 'aria-label': 'Archives des saisons précédentes' }, TOURNAMENT_ARCHIVE.map(archiveRow)) : null,
+    !finishedList.length && !TOURNAMENT_ARCHIVE.length ? emptyState('Aucun résultat pour le moment', 'Les tournois terminés apparaîtront ici.') : null);
+  const resultsSection = homeSection('Archives', 'Derniers résultats', archivesBody, '#/tournois', 'Toutes les archives');
+
+  const announceList = news ?? [];
+  const announceMainItem = announceList[0] ?? null;
+  const announceSide = announceList.slice(1, 3);
+  const newsList = announceList.slice(3, 6);
+  const announcesSection = announceMainItem
+    ? homeSection('Annonces', 'À la une du club',
+        h('div', { class: 'home-announces' },
+          announceMain(announceMainItem),
+          announceSide.length ? h('div', { class: 'home-announce-list' }, announceSide.map(announceItem)) : null),
+        '#/actualites', 'Toutes les annonces')
+    : null;
+  const newsSection = newsList.length
+    ? homeSection('Actualités', 'Actualités du club',
+        h('div', { class: 'home-news-grid' }, newsList.map(newsCard)),
+        '#/actualites', 'Toutes les actualités')
+    : null;
+
+  const root = h('div', null, hero, quickAccess(),
+    announcesSection,
+    tournamentsSection,
+    resultsSection,
+    progression,
+    clubCarousel(),
     section('La vie du club en images', h('div', { class: 'home-slideshow' },
       h('p', { class: 'small home-slideshow-intro' }, 'Quelques moments du Tournoi Bingane 2025, entre concentration, compétition et convivialité.'),
       galleryCarousel(archiveGallery.photos, 'Tournoi Bingane 2025 — moments du club', { autoplayMs: 6000 })),
     h('a', { href: `#/galeries/${archiveGallery.id}` }, 'Voir l’album complet ↗')),
-    news.length ? section('Actualités du club', h('div', null, news.map(newsItem)), h('a', { href: '#/actualites' }, 'Toutes les actualités')) : null,
+    newsSection,
     sponsors.length ? section('Ils soutiennent le club', h('div', { class: 'sponsors' }, sponsors.map((s) => {
       const img = mediaUrl(s.logo);
       const inner = [img ? h('img', { src: img, alt: '', loading: 'lazy' }) : null, s.name];
       return /^https?:\/\//.test(s.website ?? '') ? h('a', { href: s.website, target: '_blank', rel: 'noopener noreferrer' }, ...inner) : h('span', ...inner);
     }))) : null);
+  root.querySelectorAll('.section').forEach((el) => el.classList.add('home-reveal'));
+  observeReveals(root);
+  return root;
 };

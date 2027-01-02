@@ -42,6 +42,31 @@ const SHAPES = {
     ['circle', { cx: '12', cy: '12', r: '8.5' }],
     ['path', { d: 'M3.5 12h17M12 3.5c2.5 2.3 3.8 5.2 3.8 8.5s-1.3 6.2-3.8 8.5c-2.5-2.3-3.8-5.2-3.8-8.5S9.5 5.8 12 3.5Z' }],
   ],
+  // calendrier
+  calendar: [
+    ['rect', { x: '3.5', y: '5', width: '17', height: '15.5', rx: '2.5' }],
+    ['path', { d: 'M3.5 9.5h17M8 3v4M16 3v4' }],
+  ],
+  // horloge
+  clock: [
+    ['circle', { cx: '12', cy: '12', r: '8.5' }],
+    ['path', { d: 'M12 7.5V12l3 2' }],
+  ],
+  // épingle de lieu
+  pin: [
+    ['path', { d: 'M12 21s6.5-5.4 6.5-10.2A6.5 6.5 0 0 0 12 4a6.5 6.5 0 0 0-6.5 6.8C5.5 15.6 12 21 12 21Z' }],
+    ['circle', { cx: '12', cy: '10.8', r: '2.3' }],
+  ],
+  // participants
+  users: [
+    ['circle', { cx: '9', cy: '8', r: '3.2' }],
+    ['path', { d: 'M3.5 19.5a5.5 5.5 0 0 1 11 0' }],
+    ['path', { d: 'M16 5.4a3.2 3.2 0 0 1 0 5.9M15.8 14.2a5.5 5.5 0 0 1 4.7 5.3' }],
+  ],
+  // flèche vers la droite
+  arrowRight: [
+    ['path', { d: 'M4 12h15M14 6l6 6-6 6' }],
+  ],
 };
 
 /** Crée une icône SVG décorative (`aria-hidden`). `name` = clé de SHAPES. */
