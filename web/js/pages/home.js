@@ -116,13 +116,15 @@ function dailyPuzzleWidget() {
     } catch { finished = true; status.textContent = 'La suite de ce puzzle est indisponible.'; }
     board.refresh();
   }
-  async function load() {
+  async function load(kind = 'daily') {
     const id = ++request;
     finished = true; puzzle = null; game = null; board = null;
     boardHost.replaceChildren(); meta.textContent = '';
     status.textContent = 'Chargement du puzzle Lichess…'; next.disabled = true; retry.disabled = true;
     try {
-      const response = await fetch('https://lichess.org/api/puzzle/daily', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const url = new URL(`https://lichess.org/api/puzzle/${kind}`);
+      if (kind === 'next') { url.searchParams.set('angle', 'mix'); url.searchParams.set('difficulty', 'normal'); }
+      const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       if (id !== request) return;
       if (!response.ok) throw new Error('Le puzzle du jour est momentanément indisponible.');
       const payload = await response.json();
@@ -150,7 +152,7 @@ function dailyPuzzleWidget() {
       next.disabled = false; retry.disabled = true;
     }
   }
-  next.addEventListener('click', load); retry.addEventListener('click', reset); load();
+  next.addEventListener('click', () => load('next')); retry.addEventListener('click', reset); load('daily');
   return card;
 }
 
