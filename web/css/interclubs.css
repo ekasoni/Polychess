@@ -1,0 +1,42 @@
+/* Module Interclubs en présentiel — cartes, feuille de match, compositions. Préfixe html body comme home.css. */
+html body .interclub-club-card,
+html body .interclub-match-card { display: flex; flex-direction: column; gap: .65rem; min-width: 0; }
+html body .interclub-club-card h3,
+html body .interclub-match-card h3 { margin: 0; overflow-wrap: anywhere; }
+html body .interclub-logo { width: 52px; height: 52px; object-fit: contain; border-radius: 14px; background: var(--panel-2, rgba(255,255,255,.06)); flex: none; }
+html body .interclub-logo.lg { width: 72px; height: 72px; }
+html body .interclub-logo.ph { display: grid; place-items: center; color: var(--muted, #9aa7b4); }
+html body .interclub-logo.ph svg { width: 26px; height: 26px; }
+html body .interclub-score { font: 700 1.35rem/1.1 "Space Grotesk", system-ui, sans-serif; margin: 0; letter-spacing: .02em; }
+html body .interclub-big-score { font: 700 clamp(2rem, 6vw, 3rem)/1.1 "Space Grotesk", system-ui, sans-serif; margin: .35rem 0 .5rem; }
+html body .interclub-match-head h1 { overflow-wrap: anywhere; }
+html body .interclub-actions { flex-wrap: wrap; }
+html body .interclub-club-meta,
+html body .interclub-match-head .meta { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; }
+html body .interclub-availability { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; }
+html body .interclub-availability p { margin: 0; }
+html body .interclub-lineup { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+html body .interclub-lineup li { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+html body .interclub-lineup li > span:nth-child(3) { display: inline-flex; flex-wrap: wrap; gap: .35rem; align-items: center; min-width: 0; }
+html body .interclub-board-num { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 .4rem; border-radius: .6rem; background: var(--panel-2, rgba(255,255,255,.08)); font: 700 .85rem "IBM Plex Mono", monospace; flex: none; }
+html body .interclub-issues { border-color: color-mix(in srgb, var(--warn, #d9a441) 45%, transparent); }
+html body .interclub-issues ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+html body .interclub-sheet { min-width: 640px; }
+html body .interclub-sheet td { vertical-align: middle; }
+html body .interclub-compose-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .5rem 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); min-width: 0; }
+html body .interclub-compose-row:last-child { border-bottom: 0; }
+html body .interclub-compose-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+html body .interclub-form { margin-bottom: 1rem; }
+html body .interclub-export-row { flex-wrap: wrap; }
+@media (max-width: 640px) {
+  html body .interclub-sheet { min-width: 560px; }
+  html body .interclub-logo.lg { width: 56px; height: 56px; }
+}
+@media print {
+  html body header.site-header, html body footer.site-footer, html body .nav-toggle,
+  html body #connection-status, html body .interclub-actions, html body .interclub-export-row,
+  html body .btn, html body .tabs-bar { display: none !important; }
+  html body { background: #fff !important; color: #111 !important; }
+  html body .panel, html body .interclub-sheet, html body table { box-shadow: none !important; }
+  html body .interclub-sheet { min-width: 0; width: 100%; }
+}
