@@ -1,5 +1,5 @@
 // Cache limité aux ressources statiques ; les données Supabase restent toujours en réseau.
-const CACHE = 'polychess-v23';
+const CACHE = 'polychess-v24';
 const SHELL = ['./', 'index.html', 'css/app.css', 'css/player.css', 'css/admin.css', 'css/polish.css', 'css/academy.css', 'css/chess.css', 'css/theme.css', 'css/liquid-glass.css', 'css/home.css', 'css/interclubs.css', 'css/netflix-videos.css', 'js/palette.js', 'js/intro.js', 'assets/logo-polychess.png?v=2', 'assets/hero-background.jpg', 'assets/favicon.png'];
 
 function cacheSuccessfulResponse(event, request, response) {

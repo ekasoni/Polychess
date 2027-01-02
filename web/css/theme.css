@@ -46,9 +46,10 @@
 .nav a[href="#/galeries"]::before { display:inline-block; }
 @media (min-width: 1121px) { .nav a::before { display:none !important; } }
 
-/* Palettes B (Campus) et C (Tournoi) ; A (Nuit et or) est la valeur par défaut. */
-:root { --board-light:#eddfb6; --board-dark:#6e7891; }
-:root[data-palette="b"] { --ink:#0a1a36; --coal:#10254a; --slate:#18335f; --line:rgba(138,182,255,.28); --bone:#f4f7fb; --dim:#b1c0da; --gold:#8ab6ff; --gold-hi:#b4d0ff; --brand-action:#1d6fe0; --brand-action-hover:#155bc0; --on-brand-action:#fff; --info:#8ab6ff; --board-light:#dce6f5; --board-dark:#6c8bc0; }
+/* Palettes B (Campus) et C (Tournoi) ; A (Nuit et or) est la valeur par défaut.
+   Plateau par défaut : vert Chess.com ; palette B : bleu Lichess. */
+:root { --board-light:#eeeed2; --board-dark:#769656; }
+:root[data-palette="b"] { --ink:#0a1a36; --coal:#10254a; --slate:#18335f; --line:rgba(138,182,255,.28); --bone:#f4f7fb; --dim:#b1c0da; --gold:#8ab6ff; --gold-hi:#b4d0ff; --brand-action:#1d6fe0; --brand-action-hover:#155bc0; --on-brand-action:#fff; --info:#8ab6ff; --board-light:#dee3e6; --board-dark:#8ca2ad; }
 :root[data-palette="b"][data-theme="light"] { --ink:#f4f7fb; --coal:#fff; --slate:#e6eefa; --line:#c8d6ee; --bone:#0a1a36; --dim:#4b5d7e; --gold:#155bc0; --gold-hi:#0b3c8c; --info:#155bc0; }
 @media (prefers-color-scheme: light) { :root[data-palette="b"]:not([data-theme="dark"]) { --ink:#f4f7fb; --coal:#fff; --slate:#e6eefa; --line:#c8d6ee; --bone:#0a1a36; --dim:#4b5d7e; --gold:#155bc0; --gold-hi:#0b3c8c; --info:#155bc0; } }
 :root[data-palette="c"] { --ink:#0f241f; --coal:#14302a; --slate:#1f423a; --line:rgba(217,142,50,.3); --bone:#f3f4ee; --dim:#b4c4bc; --gold:#e5a24e; --gold-hi:#f2bb74; --brand-action:#d98e32; --brand-action-hover:#e5a24e; --on-brand-action:#14201c; --info:#e5a24e; --board-light:#e8e6d0; --board-dark:#6b8f5e; }
