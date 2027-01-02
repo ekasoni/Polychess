@@ -34,6 +34,7 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
   let focusSquare = flipState ? 'h1' : 'a8';
   let arrows = [];
   let arrowOrigin = null;
+  let arrowMode = false;
   const board = h('div', { class: 'chess-board', role: 'group', 'aria-label': 'Échiquier interactif. Utilisez les flèches pour parcourir les cases.' });
   const squareLabel = (square, piece) => `${square}, ${piece ? `${piece.color === 'w' ? 'blanc' : 'noir'} ${names[piece.type]}` : 'case vide'}`;
 
@@ -111,6 +112,15 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
           render();
         },
         onclick: () => {
+          if (arrowMode) {
+            if (!arrowOrigin) arrowOrigin = square;
+            else {
+              if (arrowOrigin !== square) arrows = [...arrows.filter((item) => !(item.from === arrowOrigin && item.to === square)), { from: arrowOrigin, to: square, color: '#e6b84c' }];
+              arrowOrigin = null;
+            }
+            render();
+            return;
+          }
           const current = getGame();
           focusSquare = square;
           if (selected && legal.includes(square)) {
@@ -161,6 +171,7 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
   return {
     element: board,
     refresh: render,
+    setArrowMode: (value) => { arrowMode = !!value; arrowOrigin = null; },
     setArrows: (value = []) => { arrows = Array.isArray(value) ? value.filter((item) => item?.from && item?.to) : []; arrowOrigin = null; render(); },
     clearArrows: () => { arrows = []; arrowOrigin = null; render(); },
     toggleFlipped: () => { flipState = !flipState; selected = null; legal = []; focusSquare = flipState ? 'h1' : 'a8'; render(); },
