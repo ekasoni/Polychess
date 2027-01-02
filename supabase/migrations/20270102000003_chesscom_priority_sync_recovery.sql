@@ -16,7 +16,8 @@ with by_source as (
 select player_id, category,
   coalesce(chesscom_rating, lichess_rating)::double precision as rating,
   case when chesscom_rating is not null then 'chesscom'::text else 'lichess'::text end as source,
-  coalesce(chesscom_provisional, lichess_provisional, false) as provisional,
+  (chesscom_rating is null or lichess_rating is null)
+    or coalesce(chesscom_provisional, lichess_provisional, false) as provisional,
   case when chesscom_rating is not null and lichess_rating is not null then 'ok'::text else 'provisional'::text end as status,
   (now() - coalesce(chesscom_collected_at, lichess_collected_at)) >
     make_interval(hours => public.setting_num('stale_after_hours', 48::numeric)::integer) as stale,
