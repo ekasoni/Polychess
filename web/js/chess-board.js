@@ -32,6 +32,8 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
   let legal = [];
   let flipState = flipped;
   let focusSquare = flipState ? 'h1' : 'a8';
+  let arrows = [];
+  let arrowOrigin = null;
   const board = h('div', { class: 'chess-board', role: 'group', 'aria-label': 'Échiquier interactif. Utilisez les flèches pour parcourir les cases.' });
   const squareLabel = (square, piece) => `${square}, ${piece ? `${piece.color === 'w' ? 'blanc' : 'noir'} ${names[piece.type]}` : 'case vide'}`;
 
@@ -94,6 +96,20 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
             board.querySelector(`[data-square="${focusSquare}"]`)?.focus();
           }
         },
+        oncontextmenu: (event) => {
+          event.preventDefault();
+          if (!arrowOrigin) arrowOrigin = square;
+          else {
+            if (arrowOrigin !== square) {
+              const key = `${arrowOrigin}-${square}`;
+              arrows = arrows.some((item) => `${item.from}-${item.to}` === key)
+                ? arrows.filter((item) => `${item.from}-${item.to}` !== key)
+                : [...arrows, { from: arrowOrigin, to: square, color: '#e6b84c' }];
+            }
+            arrowOrigin = null;
+          }
+          render();
+        },
         onclick: () => {
           const current = getGame();
           focusSquare = square;
@@ -119,7 +135,26 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
         },
       }, piece ? pieceIcon(piece) : null, rankCoord, fileCoord);
       return button;
-    })));
+    }))));
+
+    if (arrows.length) {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const overlay = document.createElementNS(svgNS, 'svg');
+      overlay.setAttribute('class', 'chess-board-arrows'); overlay.setAttribute('viewBox', '0 0 800 800'); overlay.setAttribute('aria-hidden', 'true');
+      const defs = document.createElementNS(svgNS, 'defs'); const marker = document.createElementNS(svgNS, 'marker');
+      marker.setAttribute('id', 'poly-arrow-head'); marker.setAttribute('markerWidth', '5'); marker.setAttribute('markerHeight', '5'); marker.setAttribute('refX', '4'); marker.setAttribute('refY', '2.5'); marker.setAttribute('orient', 'auto');
+      const head = document.createElementNS(svgNS, 'path'); head.setAttribute('d', 'M0,0 L5,2.5 L0,5 Z'); head.setAttribute('fill', 'context-stroke'); marker.append(head); defs.append(marker); overlay.append(defs);
+      for (const arrow of arrows) {
+        const fi = files.indexOf(arrow.from[0]), ri = rows.indexOf(arrow.from[1]), ti = files.indexOf(arrow.to[0]), tr = rows.indexOf(arrow.to[1]);
+        if ([fi, ri, ti, tr].some((n) => n < 0)) continue;
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', String((fi + .5) * 100)); line.setAttribute('y1', String((ri + .5) * 100)); line.setAttribute('x2', String((ti + .5) * 100)); line.setAttribute('y2', String((tr + .5) * 100));
+        line.setAttribute('stroke', arrow.color || '#e6b84c'); line.setAttribute('marker-end', 'url(#poly-arrow-head)'); overlay.append(line);
+      }
+      board.append(overlay);
+    }
+
+    if (restoreFocus)
 
     if (restoreFocus) board.querySelector(`[data-square="${targetSquare}"]`)?.focus({ preventScroll: true });
   }
@@ -128,6 +163,8 @@ export function createChessBoard({ getGame, onMove = () => {}, flipped = false, 
   return {
     element: board,
     refresh: render,
+    setArrows: (value = []) => { arrows = Array.isArray(value) ? value.filter((item) => item?.from && item?.to) : []; arrowOrigin = null; render(); },
+    clearArrows: () => { arrows = []; arrowOrigin = null; render(); },
     setFlipped: (value) => {
       flipState = !!value;
       selected = null;
