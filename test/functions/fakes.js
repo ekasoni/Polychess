@@ -19,7 +19,7 @@ export function fakeConnectors() {
     platform: p, capabilities: caps, calls: [],
     async fetchProfile(u) { this.calls.push(['profile', u]); guard(p); const x = user(p, u); return { uid: x.uid, username: x.username ?? u, status: x.status ?? 'active', proofText: x.proof ?? '' }; },
     async fetchRatings(u) { this.calls.push(['ratings', u]); guard(p); return user(p, u).ratings ?? {}; },
-    async fetchRecentGames(u) { guard(p); return state[p].recentGames?.[String(u).toLowerCase()] ?? []; },
+    async fetchRecentGames(u, options = {}) { this.calls.push(['games', u, options]); guard(p); return state[p].recentGames?.[String(u).toLowerCase()] ?? []; },
     async fetchTournament(id) { guard(p); const t = state[p].tournaments[id]; if (!t) throw new ExternalNotFound('tournoi introuvable', { platform: p, status: 404 }); return structuredClone(t); },
     async createArena(args) { guard(p); state[p].created.push(args); return { id: 'ARENA001', url: 'https://lichess.org/tournament/ARENA001' }; },
   });
