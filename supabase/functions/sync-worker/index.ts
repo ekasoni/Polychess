@@ -1,5 +1,5 @@
 // Worker de synchronisation : traite la file sync_jobs (appelé chaque minute par pg_cron via pg_net).
-// Authentification : en-tête x-worker-secret (secret WORKER_SECRET), pas de JWT utilisateur.
+// Authentification : secret partagé conservé dans Supabase Vault, validé via RPC service_role.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { runWorker } from '../_shared/worker.js';
 import { createConnectors } from '../_shared/connectors.js';
