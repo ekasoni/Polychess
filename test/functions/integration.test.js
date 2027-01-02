@@ -67,6 +67,36 @@ test('parcours joueur : association directe par pseudo, import immédiat et sync
   await rejects(playerAction({ action: 'sync', params: {}, userId: U(9) }, deps), 400);
 });
 
+test('Chess.com prioritaire et synchronisation manuelle des parties dans l’ordre des plateformes', async () => {
+  const ctx = await setup(); const { db, fake, deps } = ctx;
+  const playerId = await newUserPlayer(db, 1, 'Alice');
+  const ccRatings = { blitz: rt(1950) };
+  const liRatings = { blitz: rt(1800) };
+  fake.state.chesscom.users.alice_cc = { uid: 'cc-alice', username: 'Alice_CC', ratings: ccRatings, proof: '' };
+  fake.state.lichess.users.alice_li = { uid: 'li-alice', username: 'Alice_LI', ratings: liRatings, proof: '' };
+  const mk = (id, white, black, playedAt) => ({ externalId: id, category: 'blitz', white, black, result: '1-0', status: 'confirmed', playedAt, rated: true, url: `https://chess.test/game/${id}` });
+  const t = Date.now();
+  fake.state.chesscom.recentGames.alice_cc = [mk('cc-old', 'Alice_CC', 'Opponent', t - 60_000)];
+  fake.state.lichess.recentGames.alice_li = [mk('li-old', 'Alice_LI', 'Opponent', t - 60_000)];
+  await playerAction({ action: 'link', params: { platform: 'lichess', username: 'alice_li' }, userId: U(1) }, deps);
+  await playerAction({ action: 'link', params: { platform: 'chesscom', username: 'alice_cc' }, userId: U(1) }, deps);
+
+  const preferred = (await db.query(
+    `select rating, source from player_reference_ratings where player_id=$1 and category='blitz'`, [playerId]
+  )).rows[0];
+  assert.equal(Number(preferred.rating), 1950);
+  assert.equal(preferred.source, 'chesscom');
+
+  fake.state.chesscom.recentGames.alice_cc.push(mk('cc-new', 'Alice_CC', 'Opponent', t + 1));
+  fake.state.lichess.recentGames.alice_li.push(mk('li-new', 'Alice_LI', 'Opponent', t + 1));
+  const result = await playerAction({ action: 'sync', params: {}, userId: U(1) }, deps);
+  assert.deepEqual(result.accounts.map((a) => a.platform), ['chesscom', 'lichess']);
+  assert.equal(result.primaryPlatform, 'chesscom');
+  assert.equal(result.accounts[0].games.added, 1);
+  assert.equal(result.accounts[1].games.added, 1);
+  assert.equal((await db.query(`select count(*)::int n from external_games where platform in ('chesscom','lichess')`)).rows[0].n, 4);
+});
+
 test('plateforme indisponible / limitée : tâche replanifiée ; inscription avec repli sur le dernier Elo', async () => {
   const ctx = await setup(); const { db, fake, deps, store } = ctx;
   await newUserPlayer(db, 1, 'Alice');
